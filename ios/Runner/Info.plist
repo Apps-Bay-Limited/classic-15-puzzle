@@ -42,9 +42,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>This identifier will be used to deliver personalized ads to you.</string>
+	<string>Classic 15 Puzzle uses your device's advertising identifier so the ads shown between puzzles are relevant to you — for example, other puzzle and brain-training games instead of unrelated products. Declining still lets you play every part of the game; you will just see less relevant ads.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a photo to turn into a custom puzzle in Photo Mode.</string>
+	<string>Classic 15 Puzzle needs access to your photo library so you can pick one of your own pictures in Photo Mode — for example, a family photo — which the app then cuts into 15 sliding tiles for you to solve. The photo is only stored on this device and is never uploaded anywhere.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

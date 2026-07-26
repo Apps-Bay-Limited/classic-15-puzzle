@@ -7,4 +7,5 @@
 */
 
 "CFBundleDisplayName" = "十五數字推盤";
-"NSUserTrackingUsageDescription" = "該標識符將用於向您投放個性化廣告";
+"NSUserTrackingUsageDescription" = "《十五數字推盤》使用您裝置的廣告識別碼，以便在關卡之間展示與您相關的廣告，例如其他拼圖和益智遊戲，而不是無關的產品。即使拒絕，您仍可以暢玩遊戲的全部內容，只是看到的廣告相關性較低。";
+"NSPhotoLibraryUsageDescription" = "《十五數字推盤》需要存取您的照片圖庫，以便您在「照片模式」中選擇自己的照片（例如一張全家福），應用程式會將它切分成 15 塊滑塊供您拼圖。照片僅儲存在本裝置上，不會上傳到任何地方。";

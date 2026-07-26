@@ -7,4 +7,5 @@
 */
 
 "CFBundleDisplayName" = "Classic 15 Puzzle";
-"NSUserTrackingUsageDescription" = "This identifier will be used to deliver personalized ads to you";
+"NSUserTrackingUsageDescription" = "Classic 15 Puzzle uses your device's advertising identifier so the ads shown between puzzles are relevant to you — for example, other puzzle and brain-training games instead of unrelated products. Declining still lets you play every part of the game; you will just see less relevant ads.";
+"NSPhotoLibraryUsageDescription" = "Classic 15 Puzzle needs access to your photo library so you can pick one of your own pictures in Photo Mode — for example, a family photo — which the app then cuts into 15 sliding tiles for you to solve. The photo is only stored on this device and is never uploaded anywhere.";

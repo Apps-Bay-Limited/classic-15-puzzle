@@ -7,4 +7,5 @@
 */
 
 "CFBundleDisplayName" = "十五数字推盘";
-"NSUserTrackingUsageDescription" = "该标识符将用于向您投放个性化广告";
+"NSUserTrackingUsageDescription" = "《十五数字推盘》使用您设备的广告标识符，以便在关卡之间展示与您相关的广告，例如其他拼图和益智游戏，而不是无关的产品。即使拒绝，您仍可以畅玩游戏的全部内容，只是看到的广告相关性较低。";
+"NSPhotoLibraryUsageDescription" = "《十五数字推盘》需要访问您的照片图库，以便您在“照片模式”中选择自己的照片（例如一张全家福），应用会将它切分成 15 块滑块供您拼图。照片仅保存在本设备上，不会上传到任何地方。";
