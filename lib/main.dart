@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
@@ -16,6 +17,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+/// Completes once the UMP/GDPR consent flow has fully resolved (any consent
+/// form shown and dismissed, or determined not to be required). App Review
+/// (Guideline 5.1.1(iv)) flagged the previous behavior: the GDPR prompt and
+/// the ATT prompt ran as independent, unordered flows, so on a real device
+/// the GDPR prompt could appear — asking about tracking-related ad
+/// personalization — *after* the user had already picked "Ask App Not to
+/// Track" in the ATT dialog. Apple's guidance is that showing the GDPR
+/// prompt before ATT needs no wording changes, so [_MyAppState] now awaits
+/// this before ever requesting ATT.
+final Completer<void> _consentFlowDone = Completer<void>();
 
 void main() async {
   _setTargetPlatformForDesktop();
@@ -64,6 +76,7 @@ void _requestConsentAndInitializeAds() {
               'Consent form error ${formError.errorCode}: ${formError.message}');
         }
         _initializeMobileAdsSdk();
+        if (!_consentFlowDone.isCompleted) _consentFlowDone.complete();
       });
     },
     (FormError error) {
@@ -72,6 +85,7 @@ void _requestConsentAndInitializeAds() {
       // Google's guidance: proceed with SDK init on failure rather than
       // blocking ads entirely — the SDK still applies its own defaults.
       _initializeMobileAdsSdk();
+      if (!_consentFlowDone.isCompleted) _consentFlowDone.complete();
     },
   );
 }
@@ -124,6 +138,14 @@ class _MyAppState extends State<MyApp> {
     // device, even though it worked fine in Simulator testing where launch
     // timing happens to be more forgiving.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Wait for the GDPR/UMP consent flow to fully resolve first, so ATT
+      // never fires while a GDPR prompt is still pending — see
+      // _consentFlowDone. Capped so a stalled network call can't block the
+      // ATT prompt forever.
+      await _consentFlowDone.future.timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {},
+      );
       if (await AppTrackingTransparency.trackingAuthorizationStatus ==
           TrackingStatus.notDetermined) {
         // A brief extra margin after the first frame, matching the
