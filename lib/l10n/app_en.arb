@@ -333,5 +333,109 @@
     "placeholders": {
       "stars": {"type": "int"}
     }
-  }
+  },
+
+  "playModesSectionHeader": "PLAY MODES",
+  "modeClassicTitle": "Classic",
+  "modeClassicSubtitle": "Timeless sliding puzzle at your own pace",
+  "modeMoveLimitTitle": "Move Limit",
+  "modeMoveLimitSubtitle": "Solve before your move budget runs out",
+  "modeBlitzTitle": "Time Blitz",
+  "modeBlitzSubtitle": "Beat the clock — lock a row or column for +5s",
+  "modeMemoryTitle": "Memory",
+  "modeMemorySubtitle": "Memorize the board before numbers vanish",
+  "modeMarathonTitle": "Marathon",
+  "modeMarathonSubtitle": "Endless escalating boards on a shared clock",
+
+  "modeUnlockProgressLabel": "Solve {remaining} more to unlock",
+  "@modeUnlockProgressLabel": {
+    "placeholders": {
+      "remaining": {"type": "int"}
+    }
+  },
+  "modeUnlockedBannerTitle": "NEW MODE UNLOCKED",
+  "tryModeButton": "TRY {mode}",
+  "@tryModeButton": {
+    "placeholders": {
+      "mode": {"type": "String"}
+    }
+  },
+
+  "movesLeftLabel": "MOVES LEFT",
+  "timeLeftLabel": "TIME LEFT",
+  "blitzBonusCallout": "+{seconds}s BONUS",
+  "@blitzBonusCallout": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
+  "marathonRoundCallout": "ROUND {round}",
+  "@marathonRoundCallout": {
+    "placeholders": {
+      "round": {"type": "int"}
+    }
+  },
+  "marathonRoundBadge": "R{round}",
+  "@marathonRoundBadge": {
+    "placeholders": {
+      "round": {"type": "int"}
+    }
+  },
+  "memoryMemorizeCallout": "MEMORIZE...",
+  "memoryPeekButton": "Peek",
+
+  "outOfMovesTitle": "Out of Moves",
+  "outOfMovesDescription": "You ran out of moves with {matched}/{total} tiles in place.",
+  "@outOfMovesDescription": {
+    "placeholders": {
+      "matched": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "timeUpTitle": "Time's Up!",
+  "timeUpDescription": "The clock ran out with {matched}/{total} tiles in place.",
+  "@timeUpDescription": {
+    "placeholders": {
+      "matched": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "marathonOverTitle": "Marathon Complete",
+  "marathonOverDescription": "You cleared {rounds} rounds in {steps} total moves!",
+  "@marathonOverDescription": {
+    "placeholders": {
+      "rounds": {"type": "int"},
+      "steps": {"type": "int"}
+    }
+  },
+  "marathonRoundsClearedLabel": "ROUNDS",
+  "marathonBestRoundLabel": "BEST RUN",
+  "tryAgainButton": "TRY AGAIN",
+  "backToClassicButton": "CLASSIC",
+
+  "recordsTabLabel": "Records",
+  "masteryTabLabel": "Challenges",
+  "masteryProgressLabel": "{solves} total solves",
+  "@masteryProgressLabel": {
+    "placeholders": {
+      "solves": {"type": "int"}
+    }
+  },
+  "rankApprentice": "Apprentice",
+  "rankTactician": "Tactician",
+  "rankSpeedster": "Speedster",
+  "rankGrandmaster": "Grandmaster",
+  "rankLegend": "Puzzle Legend",
+
+  "challengeFirstWin": "First Victory",
+  "challengeThreeStar": "3-Star Perfection",
+  "challengeNoHint": "Unaided Solver (3×)",
+  "challengeMoveLimit": "Clear Move Limit",
+  "challengeBlitz": "Beat Time Blitz",
+  "challengeSpeed4x4": "Sub-30s Classic 4×4",
+  "challengeMemory": "Conquer Memory Mode",
+  "challengeMarathon5": "Reach Marathon Round 5",
+  "challengeDaily3": "3-Day Daily Streak",
+
+  "firstMoveGuide": "Tap a tile next to the empty space to slide"
 }

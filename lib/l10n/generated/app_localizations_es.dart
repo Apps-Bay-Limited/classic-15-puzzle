@@ -466,4 +466,174 @@ class AppLocalizationsEs extends AppLocalizations {
   String starsEfficiencyLabel(int stars) {
     return '$stars / 3 estrellas';
   }
+
+  @override
+  String get playModesSectionHeader => 'MODOS DE JUEGO';
+
+  @override
+  String get modeClassicTitle => 'Clásico';
+
+  @override
+  String get modeClassicSubtitle => 'Rompecabezas clásico a tu propio ritmo';
+
+  @override
+  String get modeMoveLimitTitle => 'Límite de movimientos';
+
+  @override
+  String get modeMoveLimitSubtitle =>
+      'Resuelve antes de quedarte sin movimientos';
+
+  @override
+  String get modeBlitzTitle => 'Contrarreloj';
+
+  @override
+  String get modeBlitzSubtitle =>
+      'Vence al reloj: completa una fila o columna para +5s';
+
+  @override
+  String get modeMemoryTitle => 'Memoria';
+
+  @override
+  String get modeMemorySubtitle =>
+      'Memoriza el tablero antes de que desaparezcan los números';
+
+  @override
+  String get modeMarathonTitle => 'Maratón';
+
+  @override
+  String get modeMarathonSubtitle =>
+      'Tableros crecientes sin pausa con reloj compartido';
+
+  @override
+  String modeUnlockProgressLabel(int remaining) {
+    return 'Resuelve $remaining más para desbloquear';
+  }
+
+  @override
+  String get modeUnlockedBannerTitle => '¡NUEVO MODO DESBLOQUEADO!';
+
+  @override
+  String tryModeButton(String mode) {
+    return 'PROBAR $mode';
+  }
+
+  @override
+  String get movesLeftLabel => 'RESTANTES';
+
+  @override
+  String get timeLeftLabel => 'TIEMPO REST.';
+
+  @override
+  String blitzBonusCallout(int seconds) {
+    return '+${seconds}s BONUS';
+  }
+
+  @override
+  String marathonRoundCallout(int round) {
+    return 'RONDA $round';
+  }
+
+  @override
+  String marathonRoundBadge(int round) {
+    return 'R$round';
+  }
+
+  @override
+  String get memoryMemorizeCallout => 'MEMORIZA...';
+
+  @override
+  String get memoryPeekButton => 'Ver';
+
+  @override
+  String get outOfMovesTitle => 'Sin movimientos';
+
+  @override
+  String outOfMovesDescription(int matched, int total) {
+    return 'Te quedaste sin movimientos con $matched/$total fichas en su sitio.';
+  }
+
+  @override
+  String get timeUpTitle => '¡Se acabó el tiempo!';
+
+  @override
+  String timeUpDescription(int matched, int total) {
+    return 'El reloj llegó a cero con $matched/$total fichas en su sitio.';
+  }
+
+  @override
+  String get marathonOverTitle => 'Maratón completado';
+
+  @override
+  String marathonOverDescription(int rounds, int steps) {
+    return '¡Superaste $rounds rondas en $steps movimientos totales!';
+  }
+
+  @override
+  String get marathonRoundsClearedLabel => 'RONDAS';
+
+  @override
+  String get marathonBestRoundLabel => 'MEJOR MARCA';
+
+  @override
+  String get tryAgainButton => 'REINTENTAR';
+
+  @override
+  String get backToClassicButton => 'CLÁSICO';
+
+  @override
+  String get recordsTabLabel => 'Récords';
+
+  @override
+  String get masteryTabLabel => 'Desafíos';
+
+  @override
+  String masteryProgressLabel(int solves) {
+    return '$solves partidas resueltas';
+  }
+
+  @override
+  String get rankApprentice => 'Aprendiz';
+
+  @override
+  String get rankTactician => 'Estratega';
+
+  @override
+  String get rankSpeedster => 'Veloz';
+
+  @override
+  String get rankGrandmaster => 'Gran Maestro';
+
+  @override
+  String get rankLegend => 'Leyenda';
+
+  @override
+  String get challengeFirstWin => 'Primera victoria';
+
+  @override
+  String get challengeThreeStar => 'Perfección de 3 estrellas';
+
+  @override
+  String get challengeNoHint => 'Sin pistas (3×)';
+
+  @override
+  String get challengeMoveLimit => 'Supera Límite de movimientos';
+
+  @override
+  String get challengeBlitz => 'Supera Contrarreloj';
+
+  @override
+  String get challengeSpeed4x4 => '4×4 en menos de 30s';
+
+  @override
+  String get challengeMemory => 'Domina el modo Memoria';
+
+  @override
+  String get challengeMarathon5 => 'Llega a la ronda 5 de Maratón';
+
+  @override
+  String get challengeDaily3 => 'Racha diaria de 3 días';
+
+  @override
+  String get firstMoveGuide =>
+      'Toca una ficha junto al espacio vacío para deslizar';
 }

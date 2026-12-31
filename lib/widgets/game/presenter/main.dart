@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -6,6 +7,7 @@ import 'package:classic_15_puzzle/data/board.dart';
 import 'package:classic_15_puzzle/data/history.dart';
 import 'package:classic_15_puzzle/data/result.dart';
 import 'package:classic_15_puzzle/domain/game.dart';
+import 'package:classic_15_puzzle/domain/game_mode.dart';
 import 'package:classic_15_puzzle/domain/solver.dart';
 import 'package:classic_15_puzzle/utils/serializable.dart';
 import 'package:classic_15_puzzle/widgets/util/sound_manager.dart';
@@ -15,7 +17,15 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Brief celebratory event surfaced to the HUD as a floating micro-callout.
-enum BoardCalloutType { rowLocked, colLocked, chain, finalStretch }
+enum BoardCalloutType {
+  rowLocked,
+  colLocked,
+  chain,
+  finalStretch,
+  blitzBonus,
+  marathonRound,
+  memorize,
+}
 
 class BoardCallout {
   final int id;
@@ -29,18 +39,42 @@ class BoardCallout {
   });
 }
 
+/// Reason a challenge run terminated without a standard victory dialog.
+enum RunEndReason { outOfMoves, timeUp, marathonComplete }
+
+class RunEndEvent {
+  final RunEndReason reason;
+  final GameMode mode;
+  final int matched;
+  final int total;
+  final int marathonRoundsCleared;
+  final int totalSteps;
+
+  const RunEndEvent({
+    required this.reason,
+    required this.mode,
+    required this.matched,
+    required this.total,
+    this.marathonRoundsCleared = 0,
+    this.totalSteps = 0,
+  });
+}
+
 /// Metadata delivered alongside a completed [Result] so victory UI and
-/// celebrations know whether the player set a new personal record or
-/// finished today's daily challenge.
+/// progression containers know what records, modes, or challenges were earned.
 class SolveMetadata {
+  final GameMode mode;
   final bool wasDailyChallenge;
   final bool isNewBestTime;
   final bool isNewBestMoves;
+  final bool usedHints;
 
   const SolveMetadata({
+    this.mode = GameMode.classic,
     required this.wasDailyChallenge,
     required this.isNewBestTime,
     required this.isNewBestMoves,
+    this.usedHints = false,
   });
 }
 
@@ -49,12 +83,25 @@ class GamePresenterWidget extends StatefulWidget {
 
   final Widget child;
 
-  /// Called when the board is solved. [metadata] captures flags (such as daily
-  /// challenge and personal-best breakthroughs) before [stop] clears transient
-  /// game state.
+  /// Called when the board is solved in a single-board mode (Classic, Daily,
+  /// Move Limit, Blitz, Memory).
   final void Function(Result result, SolveMetadata metadata)? onSolve;
 
-  const GamePresenterWidget({super.key, required this.child, this.onSolve});
+  /// Called when a single round clears in Endless Marathon so progression can
+  /// credit solves and update the best marathon record without stopping flow.
+  final void Function(Result result, int roundsCleared)? onMarathonRoundClear;
+
+  /// Called when a timed or move-limited run ends (Out of Moves, Time's Up,
+  /// or Marathon clock expiration).
+  final void Function(RunEndEvent event)? onRunEnd;
+
+  const GamePresenterWidget({
+    super.key,
+    required this.child,
+    this.onSolve,
+    this.onMarathonRoundClear,
+    this.onRunEnd,
+  });
 
   static GamePresenterWidgetState of(BuildContext context) {
     final result = context
@@ -79,8 +126,6 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   static const _keyState = 'state';
 
-  /// Encrypter to protected saved states of the game and
-  /// make hacking a lil bit harder.
   final _encrypter = encrypt.Encrypter(encrypt.Salsa20(_salsaKey));
 
   final Game game = Game.instance;
@@ -103,6 +148,35 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   bool _isManuallyPaused = false;
 
+  /// Current active play mode (defaults to [GameMode.classic] so new players
+  /// experience the pure classic game first).
+  GameMode _mode = GameMode.classic;
+
+  /// Move budget for [GameMode.moveLimit], or `null` in unlimited modes.
+  int? _moveLimit;
+
+  /// Total allotted milliseconds for countdown modes ([GameMode.blitz] and
+  /// [GameMode.marathon]), increased live by row/col and round bonuses.
+  int? _timeLimitMs;
+
+  /// Tracks whether the player used any hint during the current puzzle.
+  bool _usedHintsThisGame = false;
+
+  /// Memory mode state: hides unmatched numbers once the initial memorize
+  /// preview finishes (briefly revealed when spending a Peek).
+  bool _isMemoryConcealed = false;
+  int _memoryPeeksRemaining = GameModeRules.memoryPeeksPerGame;
+  Timer? _memoryTimer;
+
+  /// Marathon mode state.
+  int _marathonRound = 1;
+  int _marathonTotalMoves = 0;
+  bool _isTransitioningMarathonRound = false;
+  Timer? _marathonAdvanceTimer;
+
+  /// Lightweight countdown watcher active only during Blitz / Marathon.
+  Timer? _countdownTimer;
+
   /// Point currently spotlighted by an active hint before it slides.
   Point<int>? _highlightedHintPoint;
 
@@ -121,49 +195,62 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
   int _calloutSeq = 0;
   BoardCallout? _lastCallout;
 
-  /// Board snapshots from before each counted move, most recent last.
-  ///
-  /// Only moves made during an active game are pushed, so undo never rewinds
-  /// past the shuffle or disagrees with [steps]. Deliberately not persisted
-  /// with the rest of the game state — the stack resets on app restart.
   final List<Board> _undoStack = [];
 
-  /// Hints available in the current game. Finite so that asking for one is a
-  /// real decision; [grantHints] tops it back up (the UI offers a rewarded ad
-  /// for that).
   static const int hintsPerGame = 3;
-
   int _hintsRemaining = hintsPerGame;
 
-  /// Whether the current game is today's daily challenge, so [onSolve] can
-  /// tell the caller to advance the streak.
   bool _isDailyChallenge = false;
 
+  final Completer<void> _loadedCompleter = Completer<void>();
+
+  Future<void> get loaded => _loadedCompleter.future;
+
+  GameMode get mode => _mode;
   bool get isDailyChallenge => _isDailyChallenge;
-
   bool get isSolving => _isSolving;
-
   int get hintsRemaining => _hintsRemaining;
-
   Point<int>? get highlightedHintPoint => _highlightedHintPoint;
-
   int get shuffleGeneration => _shuffleGeneration;
-
   int get victoryGeneration => _victoryGeneration;
-
   int get lockCombo => _lockCombo;
-
   BoardCallout? get lastCallout => _lastCallout;
 
-  /// True during the exciting endgame when 1–3 tiles remain out of place.
-  bool get isFinalStretch =>
+  int? get moveLimit => _moveLimit;
+  int? get movesRemaining =>
+      _moveLimit == null ? null : max(0, _moveLimit! - steps);
+
+  bool get hasCountdown =>
+      _mode == GameMode.blitz || _mode == GameMode.marathon;
+
+  int? get timeLimitMs => _timeLimitMs;
+
+  int? get remainingTimeMs {
+    final limit = _timeLimitMs;
+    if (limit == null) return null;
+    return max(0, limit - elapsedMs);
+  }
+
+  /// Display time in milliseconds: counts down in Blitz/Marathon and counts up
+  /// in Classic/Daily/Move Limit/Memory.
+  int get displayTimeMs =>
+      hasCountdown ? (remainingTimeMs ?? 0) : elapsedMs;
+
+  bool get isMemoryConcealed =>
+      _mode == GameMode.memory && _isMemoryConcealed && _gameActive;
+
+  int get memoryPeeksRemaining => _memoryPeeksRemaining;
+
+  bool get canUseMemoryPeek =>
+      _mode == GameMode.memory &&
       _gameActive &&
       !_isManuallyPaused &&
-      !board.isSolved() &&
-      totalChips >= 8 &&
-      (totalChips - matchedCount) <= 3;
+      _isMemoryConcealed &&
+      _memoryPeeksRemaining > 0;
 
-  /// Number of tiles currently seated in their solved home position.
+  int get marathonRound => _marathonRound;
+  int get marathonRoundsCleared => max(0, _marathonRound - 1);
+
   int get matchedCount {
     var count = 0;
     for (final chip in board.chips) {
@@ -172,23 +259,25 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     return count;
   }
 
-  /// Total numbered tiles on the current board (e.g. 15 on a 4x4 grid).
   int get totalChips => board.chips.length;
 
-  /// Completion fraction in `[0, 1]`.
   double get solveProgress => totalChips == 0 ? 0.0 : matchedCount / totalChips;
 
-  /// Whether a hint can be spent right now (there's an active, unsolved game
-  /// and budget left).
+  bool get isFinalStretch =>
+      _gameActive &&
+      !_isManuallyPaused &&
+      !board.isSolved() &&
+      totalChips >= 8 &&
+      (totalChips - matchedCount) <= 3;
+
   bool get canUseHint =>
       _gameActive &&
       !_isManuallyPaused &&
       !_isSolving &&
+      !_isTransitioningMarathonRound &&
       !board.isSolved() &&
       _hintsRemaining > 0;
 
-  /// Tops the hint budget back up, e.g. after the player watches a rewarded
-  /// ad. Capped at [hintsPerGame] so it can't be stockpiled indefinitely.
   void grantHints(int amount) {
     if (amount <= 0) return;
     setState(() {
@@ -196,13 +285,12 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     });
   }
 
-  /// Test-only: spends a hint without running the solver, so budget
-  /// behavior can be exercised without paying for an isolate search.
   @visibleForTesting
   void debugSpendHint() {
     if (_hintsRemaining <= 0) return;
     setState(() {
       _hintsRemaining -= 1;
+      _usedHintsThisGame = true;
     });
   }
 
@@ -220,63 +308,68 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
   }
 
   void _loadState() async {
-    dynamic jsonMap;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      dynamic jsonMap;
+      try {
+        final prefs = await SharedPreferences.getInstance();
 
-      final encrypted =
-          encrypt.Encrypted.fromBase64(prefs.getString(_keyState) ?? '');
-      final plainText = _encrypter.decrypt(encrypted, iv: _salsaIv);
+        final encrypted =
+            encrypt.Encrypted.fromBase64(prefs.getString(_keyState) ?? '');
+        final plainText = _encrypter.decrypt(encrypted, iv: _salsaIv);
 
-      jsonMap = json.decode(plainText);
-    } catch (e) {
-      jsonMap = <String, dynamic>{};
+        jsonMap = json.decode(plainText);
+      } catch (e) {
+        jsonMap = <String, dynamic>{};
+      }
+
+      int? elapsedTime;
+      int? time;
+      int? steps;
+      Board? board;
+      GameHistory? history;
+
+      try {
+        final deserializer = MapSerializeInput(map: jsonMap);
+        const boardFactory = BoardDeserializableFactory();
+        const historyFactory = GameHistoryDeserializableFactory();
+
+        elapsedTime = deserializer.readInt();
+        time = deserializer.readInt();
+        steps = deserializer.readInt();
+        board = deserializer.readDeserializable(boardFactory);
+        history = deserializer.readDeserializable(historyFactory);
+      } catch (e) {
+        // Ignored
+      }
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (time == null ||
+          time < 0 ||
+          time > now ||
+          (time > 0 && elapsedTime != null && elapsedTime > now - time) ||
+          steps == null ||
+          steps < 0 ||
+          board == null) {
+        time = timeStopped;
+        steps = 0;
+        const size = 4;
+        board = _createBoard(size);
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        this.time = time ?? timeStopped;
+        this.steps = steps ?? 0;
+        this.board = board ?? _createBoard(4);
+        this.history = history ?? GameHistory.empty();
+        _gameActive = (this.time != timeStopped) || (this.steps > 0);
+      });
+    } finally {
+      if (!_loadedCompleter.isCompleted) {
+        _loadedCompleter.complete();
+      }
     }
-
-    int? elapsedTime;
-    int? time;
-    int? steps;
-    Board? board;
-    GameHistory? history;
-
-    try {
-      final deserializer = MapSerializeInput(map: jsonMap);
-      const boardFactory = BoardDeserializableFactory();
-      const historyFactory = GameHistoryDeserializableFactory();
-
-      elapsedTime = deserializer.readInt();
-      time = deserializer.readInt();
-      steps = deserializer.readInt();
-      board = deserializer.readDeserializable(boardFactory);
-      history = deserializer.readDeserializable(historyFactory);
-    } catch (e) {
-      // Ignored
-    }
-
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if ( // validate time
-        time == null ||
-            time < 0 ||
-            time > now ||
-            (time > 0 && elapsedTime != null && elapsedTime > now - time) ||
-            steps == null ||
-            steps < 0 ||
-            board == null) {
-      time = timeStopped;
-      steps = 0;
-      const size = 4;
-      board = _createBoard(size);
-    }
-
-    if (!mounted) return;
-
-    setState(() {
-      this.time = time ?? timeStopped;
-      this.steps = steps ?? 0;
-      this.board = board ?? _createBoard(4);
-      this.history = history ?? GameHistory.empty();
-      _gameActive = (this.time != timeStopped) || (this.steps > 0);
-    });
   }
 
   Board _createBoard(int size) => Board.createNormal(size);
@@ -289,47 +382,202 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     }
   }
 
-  void play({bool playSound = true}) {
+  /// Switches to [nextMode] and launches a fresh puzzle immediately.
+  void playMode(GameMode nextMode, {int? boardSize, bool playSound = true}) {
+    if (boardSize != null && nextMode != GameMode.marathon) {
+      board = _createBoard(boardSize);
+    }
+    play(mode: nextMode, playSound: playSound);
+  }
+
+  void play({bool playSound = true, GameMode? mode}) {
     if (playSound && (ConfigUiContainer.of(context)?.isSoundEnabled ?? true)) {
       SoundManager.playShuffle();
     }
+
+    final targetMode = mode ?? _mode;
+
     setState(() {
       _resetForNewGame();
+      _mode = targetMode;
       _isDailyChallenge = false;
       _gameActive = true;
       _shuffleGeneration++;
-      board =
-          game.shuffle(game.hardest(board), amount: board.size * board.size);
+
+      if (targetMode == GameMode.marathon) {
+        _marathonRound = 1;
+        _marathonTotalMoves = 0;
+        final cfg = GameModeRules.marathonRoundConfig(1);
+        final base = _createBoard(cfg.boardSize);
+        board = game.shuffle(
+          game.hardest(base),
+          amount: cfg.boardSize * cfg.boardSize,
+        );
+        _timeLimitMs = cfg.bonusTimeMs;
+        _lastCallout = BoardCallout(
+          id: ++_calloutSeq,
+          type: BoardCalloutType.marathonRound,
+          value: 1,
+        );
+      } else {
+        board =
+            game.shuffle(game.hardest(board), amount: board.size * board.size);
+        if (targetMode == GameMode.moveLimit) {
+          _moveLimit = GameModeRules.moveLimitForBoard(board);
+        } else if (targetMode == GameMode.blitz) {
+          _timeLimitMs = GameModeRules.blitzInitialTimeMs(board.size);
+        } else if (targetMode == GameMode.memory) {
+          _startMemoryConcealTimer(GameModeRules.memoryInitialRevealDuration);
+          _lastCallout = BoardCallout(
+            id: ++_calloutSeq,
+            type: BoardCalloutType.memorize,
+          );
+        }
+      }
     });
   }
 
-  /// Starts the daily challenge: a board generated purely from [seed], so
-  /// every player on the same day solves an identical puzzle.
+  /// Starts a friendly, guaranteed-solvable warm-up 4x4 board for a brand-new
+  /// player's very first game (~8 non-backtracking slides inside the bottom-right
+  /// 3x3 pocket) so Row 1 (1-4) and Column 1 (5, 9, 13) stay gleaming in their
+  /// home positions. Newcomers grasp the goal visually in half a second and earn
+  /// an encouraging first victory within seconds.
+  void playWarmup({int moves = 8, Random? random}) {
+    final rng = random ?? Random();
+    var current = _createBoard(4);
+    Point<int>? prevBlank;
+
+    for (var i = 0; i < moves; i++) {
+      final b = current.blank;
+      final candidates = <Point<int>>[
+        if (b.x > 1) Point(b.x - 1, b.y),
+        if (b.x < current.size - 1) Point(b.x + 1, b.y),
+        if (b.y > 1) Point(b.x, b.y - 1),
+        if (b.y < current.size - 1) Point(b.x, b.y + 1),
+      ].where((p) => p != prevBlank).toList();
+
+      final pick = candidates[rng.nextInt(candidates.length)];
+      prevBlank = b;
+      current = game.tap(current, point: pick);
+    }
+
+    // Defensive guard in case random walk revisited the solved layout.
+    if (current.isSolved()) {
+      current = game.tap(current, point: const Point(2, 3));
+      current = game.tap(current, point: const Point(2, 2));
+      current = game.tap(current, point: const Point(3, 2));
+    }
+
+    setState(() {
+      _resetForNewGame();
+      _mode = GameMode.classic;
+      _isDailyChallenge = false;
+      _gameActive = true;
+      _shuffleGeneration++;
+      board = current;
+    });
+  }
+
+  /// Starts today's daily challenge (always Classic 3x3 seeded by UTC date).
   void playDaily({required int seed, required int size}) {
     if (ConfigUiContainer.of(context)?.isSoundEnabled ?? true) {
       SoundManager.playShuffle();
     }
     setState(() {
       _resetForNewGame();
+      _mode = GameMode.classic;
       _isDailyChallenge = true;
       _gameActive = true;
       _shuffleGeneration++;
-      final board = _createBoard(size);
-      this.board = game.shuffle(
-        game.hardest(board, random: Random(seed)),
+      final base = _createBoard(size);
+      board = game.shuffle(
+        game.hardest(base, random: Random(seed)),
         amount: size * size,
         random: Random(seed),
       );
     });
   }
 
+  void _startMemoryConcealTimer(Duration delay) {
+    _memoryTimer?.cancel();
+    _isMemoryConcealed = false;
+    _memoryTimer = Timer(delay, () {
+      if (!mounted || !_gameActive || _mode != GameMode.memory) return;
+      if (_isManuallyPaused) return;
+      setState(() {
+        _isMemoryConcealed = true;
+      });
+    });
+  }
+
+  /// Temporarily flashes all tile numbers in [GameMode.memory].
+  void triggerMemoryPeek() {
+    if (!canUseMemoryPeek) return;
+    setState(() {
+      _memoryPeeksRemaining = max(0, _memoryPeeksRemaining - 1);
+      _isMemoryConcealed = false;
+    });
+    _startMemoryConcealTimer(GameModeRules.memoryPeekDuration);
+  }
+
+  void _syncCountdownWatcher() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    if (!hasCountdown || !isPlaying() || _isManuallyPaused || !_gameActive) {
+      return;
+    }
+    _countdownTimer = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      if (!mounted || !_gameActive || _isManuallyPaused) {
+        _countdownTimer?.cancel();
+        return;
+      }
+      final rem = remainingTimeMs;
+      if (rem != null && rem <= 0) {
+        _countdownTimer?.cancel();
+        _handleTimeExpired();
+      }
+    });
+  }
+
+  void _handleTimeExpired() {
+    if (!_gameActive) return;
+    if (ConfigUiContainer.of(context)?.isSoundEnabled ?? true) {
+      SoundManager.playBump();
+    }
+    final event = RunEndEvent(
+      reason: _mode == GameMode.marathon
+          ? RunEndReason.marathonComplete
+          : RunEndReason.timeUp,
+      mode: _mode,
+      matched: matchedCount,
+      total: totalChips,
+      marathonRoundsCleared: marathonRoundsCleared,
+      totalSteps: _marathonTotalMoves + steps,
+    );
+    stop(keepMode: true);
+    widget.onRunEnd?.call(event);
+  }
+
   void _resetForNewGame() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _memoryTimer?.cancel();
+    _memoryTimer = null;
+    _marathonAdvanceTimer?.cancel();
+    _marathonAdvanceTimer = null;
+
     time = timeStopped;
     steps = 0;
     _pausedMs = 0;
     _pauseStartedAt = null;
     _isManuallyPaused = false;
     _highlightedHintPoint = null;
+    _moveLimit = null;
+    _timeLimitMs = null;
+    _usedHintsThisGame = false;
+    _isMemoryConcealed = false;
+    _memoryPeeksRemaining = GameModeRules.memoryPeeksPerGame;
+    _isTransitioningMarathonRound = false;
     _lockCombo = 0;
     _lastLockAtMs = 0;
     _announcedFinalStretch = false;
@@ -338,7 +586,14 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     _hintsRemaining = hintsPerGame;
   }
 
-  void stop() {
+  void stop({bool keepMode = false}) {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _memoryTimer?.cancel();
+    _memoryTimer = null;
+    _marathonAdvanceTimer?.cancel();
+    _marathonAdvanceTimer = null;
+
     setState(() {
       time = timeStopped;
       steps = 0;
@@ -347,12 +602,20 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       _pauseStartedAt = null;
       _isManuallyPaused = false;
       _highlightedHintPoint = null;
+      _moveLimit = null;
+      _timeLimitMs = null;
+      _usedHintsThisGame = false;
+      _isMemoryConcealed = false;
+      _isTransitioningMarathonRound = false;
       _lockCombo = 0;
       _lastLockAtMs = 0;
       _announcedFinalStretch = false;
       _lastCallout = null;
       _undoStack.clear();
       _isDailyChallenge = false;
+      if (!keepMode) {
+        _mode = GameMode.classic;
+      }
     });
   }
 
@@ -362,15 +625,13 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   bool get isManuallyPaused => _isManuallyPaused;
 
-  /// Whether there's a counted move available to take back right now.
   bool get canUndo =>
       _gameActive &&
       !_isManuallyPaused &&
       !_isSolving &&
+      !_isTransitioningMarathonRound &&
       _undoStack.isNotEmpty;
 
-  /// Takes back the last counted move, restoring both the board and the step
-  /// count. The clock keeps running — undo costs time, not moves.
   void undo() {
     if (!canUndo) return;
 
@@ -387,8 +648,6 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     });
   }
 
-  /// Pauses (blurring the board and freezing the timer) or resumes.
-  /// A no-op if there's no active game to pause.
   void togglePause() {
     if (_isManuallyPaused) {
       _resumeFromManualPause();
@@ -399,6 +658,8 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   void _pauseManually() {
     if (!isPlaying() || _isManuallyPaused) return;
+    _countdownTimer?.cancel();
+    _memoryTimer?.cancel();
     setState(() {
       _isManuallyPaused = true;
       _pauseStartedAt ??= DateTime.now().millisecondsSinceEpoch;
@@ -414,6 +675,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
         _pauseStartedAt = null;
       }
     });
+    _syncCountdownWatcher();
+    if (_mode == GameMode.memory && !_isMemoryConcealed && _gameActive) {
+      _startMemoryConcealTimer(const Duration(milliseconds: 1200));
+    }
   }
 
   int get elapsedMs {
@@ -426,9 +691,13 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     return max(0, now - time - paused);
   }
 
-  bool get isTimerTicking => isPlaying() || _pauseStartedAt != null;
+  bool get isTimerTicking =>
+      isPlaying() || _pauseStartedAt != null;
 
   void resize(int size) {
+    _countdownTimer?.cancel();
+    _memoryTimer?.cancel();
+    _marathonAdvanceTimer?.cancel();
     setState(() {
       time = timeStopped;
       steps = 0;
@@ -436,16 +705,22 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       _pauseStartedAt = null;
       _isManuallyPaused = false;
       _highlightedHintPoint = null;
+      _moveLimit = null;
+      _timeLimitMs = null;
+      _usedHintsThisGame = false;
+      _isMemoryConcealed = false;
+      _isTransitioningMarathonRound = false;
       _undoStack.clear();
       _hintsRemaining = hintsPerGame;
       _isDailyChallenge = false;
+      if (_mode == GameMode.marathon) {
+        _mode = GameMode.classic;
+      }
       _gameActive = false;
       board = _createBoard(size);
     });
   }
 
-  /// Returns the 1-based row/column number that became freshly completed on
-  /// [nextBoard], or `null` if none.
   ({BoardCalloutType type, int index})? _findNewlyCompletedLine(
     Board prevBoard,
     Board nextBoard,
@@ -504,7 +779,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
   }
 
   void tap({required Point<int> point}) {
-    if (_isManuallyPaused) return;
+    if (_isManuallyPaused || _isTransitioningMarathonRound) return;
 
     final prevBoard = board;
     final nextBoard = game.tap(board, point: point);
@@ -520,7 +795,6 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
         willSolve ? 0 : _countNewlyLockedChips(prevBoard, nextBoard);
     final movedCount = _countMovedChips(prevBoard, nextBoard);
 
-    // Track lock-in combo streaks for ascending pentatonic audio & callouts.
     if (newlyLocked > 0 && !willSolve) {
       if (nowMs - _lastLockAtMs <= _comboWindowMs) {
         _lockCombo += newlyLocked;
@@ -532,6 +806,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       _lockCombo = 0;
     }
 
+    // Blitz mode awards +5s whenever a full row or column locks in!
+    final awardedBlitzBonus =
+        _gameActive && !willSolve && _mode == GameMode.blitz && newlyCompletedLine != null;
+
     BoardCallout? nextCallout;
     if (_gameActive && !willSolve) {
       var nextMatched = 0;
@@ -542,7 +820,13 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
           nextBoard.chips.length >= 8 &&
           (nextBoard.chips.length - nextMatched) <= 3;
 
-      if (newlyCompletedLine != null) {
+      if (awardedBlitzBonus) {
+        nextCallout = BoardCallout(
+          id: ++_calloutSeq,
+          type: BoardCalloutType.blitzBonus,
+          value: GameModeRules.blitzLineBonusMs ~/ 1000,
+        );
+      } else if (newlyCompletedLine != null) {
         nextCallout = BoardCallout(
           id: ++_calloutSeq,
           type: newlyCompletedLine.type,
@@ -573,14 +857,22 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       }
     }
 
+    var startedClockNow = false;
+    RunEndEvent? outOfMovesEvent;
+
     setState(() {
       _highlightedHintPoint = null;
       if (nextCallout != null) {
         _lastCallout = nextCallout;
       }
 
+      if (awardedBlitzBonus && _timeLimitMs != null) {
+        _timeLimitMs = _timeLimitMs! + GameModeRules.blitzLineBonusMs;
+      }
+
       if (_gameActive && !isPlaying()) {
         time = nowMs;
+        startedClockNow = true;
       }
 
       if (_gameActive) {
@@ -593,30 +885,114 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
         steps = steps + 1;
 
         if (board.isSolved()) {
-          final solvedTime = elapsedMs;
-          final prevBestTime = history.bestTime[board.size]?.time;
-          final prevBestMoves = history.bestMoves[board.size]?.steps;
+          if (_mode == GameMode.marathon) {
+            _handleMarathonRoundSolved(nowMs, soundEnabled);
+          } else {
+            final solvedTime = elapsedMs;
+            final prevBestTime = history.bestTime[board.size]?.time;
+            final prevBestMoves = history.bestMoves[board.size]?.steps;
 
-          final result = Result(
-            steps: steps,
-            time: solvedTime,
-            size: board.size,
-            timestamp: nowMs,
+            final result = Result(
+              steps: steps,
+              time: solvedTime,
+              size: board.size,
+              timestamp: nowMs,
+            );
+
+            final metadata = SolveMetadata(
+              mode: _mode,
+              wasDailyChallenge: _isDailyChallenge,
+              isNewBestTime: prevBestTime == null || solvedTime < prevBestTime,
+              isNewBestMoves: prevBestMoves == null || steps < prevBestMoves,
+              usedHints: _usedHintsThisGame,
+            );
+
+            _victoryGeneration++;
+            history.addResult(result);
+            widget.onSolve?.call(result, metadata);
+
+            stop(keepMode: true);
+          }
+        } else if (_mode == GameMode.moveLimit &&
+            _moveLimit != null &&
+            steps >= _moveLimit!) {
+          outOfMovesEvent = RunEndEvent(
+            reason: RunEndReason.outOfMoves,
+            mode: _mode,
+            matched: matchedCount,
+            total: totalChips,
+            totalSteps: steps,
           );
-
-          final metadata = SolveMetadata(
-            wasDailyChallenge: _isDailyChallenge,
-            isNewBestTime: prevBestTime == null || solvedTime < prevBestTime,
-            isNewBestMoves: prevBestMoves == null || steps < prevBestMoves,
-          );
-
-          _victoryGeneration++;
-          history.addResult(result);
-          widget.onSolve?.call(result, metadata);
-
-          stop();
         }
       }
+    });
+
+    if (startedClockNow) {
+      _syncCountdownWatcher();
+    }
+
+    if (outOfMovesEvent != null) {
+      if (soundEnabled) SoundManager.playBump();
+      stop(keepMode: true);
+      widget.onRunEnd?.call(outOfMovesEvent!);
+    }
+  }
+
+  /// Celebrates a cleared Marathon round and seamlessly deals the next
+  /// escalated board while adding bonus time to the shared countdown clock.
+  void _handleMarathonRoundSolved(int nowMs, bool soundEnabled) {
+    if (soundEnabled) {
+      SoundManager.playVictory();
+    }
+    final clearedRound = _marathonRound;
+    final roundResult = Result(
+      steps: steps,
+      time: elapsedMs,
+      size: board.size,
+      timestamp: nowMs,
+    );
+    _marathonTotalMoves += steps;
+    _marathonRound = clearedRound + 1;
+    _victoryGeneration++;
+    _isTransitioningMarathonRound = true;
+    _countdownTimer?.cancel();
+
+    final nextCfg = GameModeRules.marathonRoundConfig(_marathonRound);
+    _lastCallout = BoardCallout(
+      id: ++_calloutSeq,
+      type: BoardCalloutType.marathonRound,
+      value: _marathonRound,
+    );
+
+    widget.onMarathonRoundClear?.call(roundResult, clearedRound);
+
+    // Pause clock briefly during the victory wave so the player never loses
+    // countdown time while watching the board celebrate.
+    _pauseStartedAt ??= nowMs;
+
+    _marathonAdvanceTimer?.cancel();
+    _marathonAdvanceTimer = Timer(const Duration(milliseconds: 680), () {
+      if (!mounted || !_gameActive || _mode != GameMode.marathon) return;
+      final resumeNow = DateTime.now().millisecondsSinceEpoch;
+      setState(() {
+        if (_pauseStartedAt != null) {
+          _pausedMs += resumeNow - _pauseStartedAt!;
+          _pauseStartedAt = null;
+        }
+        _timeLimitMs = (_timeLimitMs ?? 0) + nextCfg.bonusTimeMs;
+        steps = 0;
+        _undoStack.clear();
+        _announcedFinalStretch = false;
+        _lockCombo = 0;
+        _isTransitioningMarathonRound = false;
+        _shuffleGeneration++;
+        final base = _createBoard(nextCfg.boardSize);
+        board = game.shuffle(
+          game.hardest(base),
+          amount: nextCfg.boardSize * nextCfg.boardSize,
+        );
+      });
+      _syncCountdownWatcher();
     });
   }
 
@@ -638,10 +1014,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
         return;
       }
 
-      // Only spend from the budget once the solver actually found a move.
       if (mounted) {
         setState(() {
           _hintsRemaining = max(0, _hintsRemaining - 1);
+          _usedHintsThisGame = true;
           _highlightedHintPoint = nextMove;
         });
       }
@@ -685,32 +1061,30 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     setState(() {});
   }
 
-  /// Resets the board, keeping the `isPlaying` state
-  /// the same.
   void reset() {
     if (ConfigUiContainer.of(context)?.isSoundEnabled ?? true) {
       SoundManager.playShuffle();
     }
     setState(() {
       final keepActive = _gameActive;
-      time = timeStopped;
-      _pausedMs = 0;
-      _pauseStartedAt = null;
-      _highlightedHintPoint = null;
-      _undoStack.clear();
-      _hintsRemaining = hintsPerGame;
+      final currentMode = _mode;
+      _resetForNewGame();
+      _mode = currentMode;
       _shuffleGeneration++;
 
-      Board boardFuture;
       if (keepActive) {
-        boardFuture =
+        board =
             game.shuffle(game.hardest(board), amount: board.size * board.size);
+        if (_mode == GameMode.moveLimit) {
+          _moveLimit = GameModeRules.moveLimitForBoard(board);
+        } else if (_mode == GameMode.blitz) {
+          _timeLimitMs = GameModeRules.blitzInitialTimeMs(board.size);
+        } else if (_mode == GameMode.memory) {
+          _startMemoryConcealTimer(GameModeRules.memoryInitialRevealDuration);
+        }
       } else {
-        boardFuture = _createBoard(board.size);
+        board = _createBoard(board.size);
       }
-
-      steps = 0;
-      board = boardFuture;
     });
   }
 
@@ -735,8 +1109,6 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     final prefs = await SharedPreferences.getInstance();
     final serializer = MapSerializeOutput();
 
-    // Write the delta of time, so user can not close the app, change
-    // time and go back so easily.
     final elapsedTime = elapsedMs;
 
     serializer.writeInt(elapsedTime);
@@ -760,6 +1132,9 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
+    _memoryTimer?.cancel();
+    _marathonAdvanceTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

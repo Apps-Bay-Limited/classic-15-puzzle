@@ -450,6 +450,171 @@ class AppLocalizationsZh extends AppLocalizations {
   String starsEfficiencyLabel(int stars) {
     return '$stars / 3 星评级';
   }
+
+  @override
+  String get playModesSectionHeader => '玩法模式';
+
+  @override
+  String get modeClassicTitle => '经典模式';
+
+  @override
+  String get modeClassicSubtitle => '按自己的节奏畅玩经典滑块拼图';
+
+  @override
+  String get modeMoveLimitTitle => '限步挑战';
+
+  @override
+  String get modeMoveLimitSubtitle => '在步数耗尽前完成整盘拼图';
+
+  @override
+  String get modeBlitzTitle => '限时冲刺';
+
+  @override
+  String get modeBlitzSubtitle => '与倒计时赛跑——整行或整列归位 +5 秒';
+
+  @override
+  String get modeMemoryTitle => '记忆盲拼';
+
+  @override
+  String get modeMemorySubtitle => '记住数字位置，倒计时后数字将隐藏';
+
+  @override
+  String get modeMarathonTitle => '无尽马拉松';
+
+  @override
+  String get modeMarathonSubtitle => '共享时间连续通关，盘面逐步升级';
+
+  @override
+  String modeUnlockProgressLabel(int remaining) {
+    return '再通关 $remaining 局解锁';
+  }
+
+  @override
+  String get modeUnlockedBannerTitle => '新模式已解锁';
+
+  @override
+  String tryModeButton(String mode) {
+    return '体验$mode';
+  }
+
+  @override
+  String get movesLeftLabel => '剩余步数';
+
+  @override
+  String get timeLeftLabel => '剩余时间';
+
+  @override
+  String blitzBonusCallout(int seconds) {
+    return '+$seconds秒 加时';
+  }
+
+  @override
+  String marathonRoundCallout(int round) {
+    return '第 $round 关';
+  }
+
+  @override
+  String marathonRoundBadge(int round) {
+    return 'R$round';
+  }
+
+  @override
+  String get memoryMemorizeCallout => '请记住数字位置…';
+
+  @override
+  String get memoryPeekButton => '偷看';
+
+  @override
+  String get outOfMovesTitle => '步数已用尽';
+
+  @override
+  String outOfMovesDescription(int matched, int total) {
+    return '步数已耗尽，本局已归位 $matched/$total 格。';
+  }
+
+  @override
+  String get timeUpTitle => '时间到！';
+
+  @override
+  String timeUpDescription(int matched, int total) {
+    return '倒计时已结束，本局已归位 $matched/$total 格。';
+  }
+
+  @override
+  String get marathonOverTitle => '马拉松结算';
+
+  @override
+  String marathonOverDescription(int rounds, int steps) {
+    return '共连续通关 $rounds 关，累计 $steps 步！';
+  }
+
+  @override
+  String get marathonRoundsClearedLabel => '通关轮数';
+
+  @override
+  String get marathonBestRoundLabel => '最高纪录';
+
+  @override
+  String get tryAgainButton => '再试一次';
+
+  @override
+  String get backToClassicButton => '经典模式';
+
+  @override
+  String get recordsTabLabel => '战绩';
+
+  @override
+  String get masteryTabLabel => '挑战';
+
+  @override
+  String masteryProgressLabel(int solves) {
+    return '累计通关 $solves 局';
+  }
+
+  @override
+  String get rankApprentice => '拼图学徒';
+
+  @override
+  String get rankTactician => '策略巧匠';
+
+  @override
+  String get rankSpeedster => '疾风速解';
+
+  @override
+  String get rankGrandmaster => '滑块大师';
+
+  @override
+  String get rankLegend => '传奇宗师';
+
+  @override
+  String get challengeFirstWin => '初战告捷';
+
+  @override
+  String get challengeThreeStar => '三星完美通关';
+
+  @override
+  String get challengeNoHint => '无提示通关 3 次';
+
+  @override
+  String get challengeMoveLimit => '征服限步挑战';
+
+  @override
+  String get challengeBlitz => '突破限时冲刺';
+
+  @override
+  String get challengeSpeed4x4 => '30 秒内完成 4×4';
+
+  @override
+  String get challengeMemory => '完成记忆盲拼';
+
+  @override
+  String get challengeMarathon5 => '马拉松闯至第 5 关';
+
+  @override
+  String get challengeDaily3 => '连续 3 天每日挑战';
+
+  @override
+  String get firstMoveGuide => '点击空白格旁的方块即可滑动';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -898,4 +1063,169 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String starsEfficiencyLabel(int stars) {
     return '$stars / 3 星評級';
   }
+
+  @override
+  String get playModesSectionHeader => '玩法模式';
+
+  @override
+  String get modeClassicTitle => '經典模式';
+
+  @override
+  String get modeClassicSubtitle => '按自己的節奏暢玩經典滑塊拼圖';
+
+  @override
+  String get modeMoveLimitTitle => '限步挑戰';
+
+  @override
+  String get modeMoveLimitSubtitle => '在步數耗盡前完成整盤拼圖';
+
+  @override
+  String get modeBlitzTitle => '限時衝刺';
+
+  @override
+  String get modeBlitzSubtitle => '與倒數計時賽跑——整列或整欄歸位 +5 秒';
+
+  @override
+  String get modeMemoryTitle => '記憶盲拼';
+
+  @override
+  String get modeMemorySubtitle => '記住數字位置，倒數後數字將隱藏';
+
+  @override
+  String get modeMarathonTitle => '無盡馬拉松';
+
+  @override
+  String get modeMarathonSubtitle => '共享時間連續通關，盤面逐步升級';
+
+  @override
+  String modeUnlockProgressLabel(int remaining) {
+    return '再通關 $remaining 局解鎖';
+  }
+
+  @override
+  String get modeUnlockedBannerTitle => '新模式已解鎖';
+
+  @override
+  String tryModeButton(String mode) {
+    return '體驗$mode';
+  }
+
+  @override
+  String get movesLeftLabel => '剩餘步數';
+
+  @override
+  String get timeLeftLabel => '剩餘時間';
+
+  @override
+  String blitzBonusCallout(int seconds) {
+    return '+$seconds秒 加時';
+  }
+
+  @override
+  String marathonRoundCallout(int round) {
+    return '第 $round 關';
+  }
+
+  @override
+  String marathonRoundBadge(int round) {
+    return 'R$round';
+  }
+
+  @override
+  String get memoryMemorizeCallout => '請記住數字位置…';
+
+  @override
+  String get memoryPeekButton => '偷看';
+
+  @override
+  String get outOfMovesTitle => '步數已用盡';
+
+  @override
+  String outOfMovesDescription(int matched, int total) {
+    return '步數已耗盡，本局已歸位 $matched/$total 格。';
+  }
+
+  @override
+  String get timeUpTitle => '時間到！';
+
+  @override
+  String timeUpDescription(int matched, int total) {
+    return '倒數計時已結束，本局已歸位 $matched/$total 格。';
+  }
+
+  @override
+  String get marathonOverTitle => '馬拉松結算';
+
+  @override
+  String marathonOverDescription(int rounds, int steps) {
+    return '共連續通關 $rounds 關，累計 $steps 步！';
+  }
+
+  @override
+  String get marathonRoundsClearedLabel => '通關輪數';
+
+  @override
+  String get marathonBestRoundLabel => '最高紀錄';
+
+  @override
+  String get tryAgainButton => '再試一次';
+
+  @override
+  String get backToClassicButton => '經典模式';
+
+  @override
+  String get recordsTabLabel => '戰績';
+
+  @override
+  String get masteryTabLabel => '挑戰';
+
+  @override
+  String masteryProgressLabel(int solves) {
+    return '累計通關 $solves 局';
+  }
+
+  @override
+  String get rankApprentice => '拼圖學徒';
+
+  @override
+  String get rankTactician => '策略巧匠';
+
+  @override
+  String get rankSpeedster => '疾風速解';
+
+  @override
+  String get rankGrandmaster => '滑塊大師';
+
+  @override
+  String get rankLegend => '傳奇宗師';
+
+  @override
+  String get challengeFirstWin => '初戰告捷';
+
+  @override
+  String get challengeThreeStar => '三星完美通關';
+
+  @override
+  String get challengeNoHint => '無提示通關 3 次';
+
+  @override
+  String get challengeMoveLimit => '征服限步挑戰';
+
+  @override
+  String get challengeBlitz => '突破限時衝刺';
+
+  @override
+  String get challengeSpeed4x4 => '30 秒內完成 4×4';
+
+  @override
+  String get challengeMemory => '完成記憶盲拼';
+
+  @override
+  String get challengeMarathon5 => '馬拉松闖至第 5 關';
+
+  @override
+  String get challengeDaily3 => '連續 3 天每日挑戰';
+
+  @override
+  String get firstMoveGuide => '點擊空白格旁的方塊即可滑動';
 }

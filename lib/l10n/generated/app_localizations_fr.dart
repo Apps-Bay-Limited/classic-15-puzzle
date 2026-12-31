@@ -465,4 +465,173 @@ class AppLocalizationsFr extends AppLocalizations {
   String starsEfficiencyLabel(int stars) {
     return '$stars / 3 étoiles';
   }
+
+  @override
+  String get playModesSectionHeader => 'MODES DE JEU';
+
+  @override
+  String get modeClassicTitle => 'Classique';
+
+  @override
+  String get modeClassicSubtitle => 'Le puzzle intemporel à votre rythme';
+
+  @override
+  String get modeMoveLimitTitle => 'Coups limités';
+
+  @override
+  String get modeMoveLimitSubtitle => 'Résolvez avant d\'épuiser vos coups';
+
+  @override
+  String get modeBlitzTitle => 'Blitz chrono';
+
+  @override
+  String get modeBlitzSubtitle =>
+      'Contre la montre : +5s par ligne ou colonne complète';
+
+  @override
+  String get modeMemoryTitle => 'Mémoire';
+
+  @override
+  String get modeMemorySubtitle =>
+      'Mémorisez le plateau avant que les chiffres ne s\'effacent';
+
+  @override
+  String get modeMarathonTitle => 'Marathon';
+
+  @override
+  String get modeMarathonSubtitle =>
+      'Plateaux croissants en continu sur un chrono partagé';
+
+  @override
+  String modeUnlockProgressLabel(int remaining) {
+    return 'Résolvez $remaining de plus pour débloquer';
+  }
+
+  @override
+  String get modeUnlockedBannerTitle => 'NOUVEAU MODE DÉBLOQUÉ';
+
+  @override
+  String tryModeButton(String mode) {
+    return 'ESSAYER $mode';
+  }
+
+  @override
+  String get movesLeftLabel => 'COUPS REST.';
+
+  @override
+  String get timeLeftLabel => 'TEMPS REST.';
+
+  @override
+  String blitzBonusCallout(int seconds) {
+    return '+${seconds}s BONUS';
+  }
+
+  @override
+  String marathonRoundCallout(int round) {
+    return 'MANCHE $round';
+  }
+
+  @override
+  String marathonRoundBadge(int round) {
+    return 'M$round';
+  }
+
+  @override
+  String get memoryMemorizeCallout => 'MÉMORISEZ...';
+
+  @override
+  String get memoryPeekButton => 'Aperçu';
+
+  @override
+  String get outOfMovesTitle => 'Plus de coups';
+
+  @override
+  String outOfMovesDescription(int matched, int total) {
+    return 'Vous n\'avez plus de coups avec $matched/$total tuiles placées.';
+  }
+
+  @override
+  String get timeUpTitle => 'Temps écoulé !';
+
+  @override
+  String timeUpDescription(int matched, int total) {
+    return 'Le chrono est arrivé à zéro avec $matched/$total tuiles placées.';
+  }
+
+  @override
+  String get marathonOverTitle => 'Marathon terminé';
+
+  @override
+  String marathonOverDescription(int rounds, int steps) {
+    return 'Vous avez franchi $rounds manches en $steps coups au total !';
+  }
+
+  @override
+  String get marathonRoundsClearedLabel => 'MANCHES';
+
+  @override
+  String get marathonBestRoundLabel => 'MEILLEUR SCORE';
+
+  @override
+  String get tryAgainButton => 'RÉESSAYER';
+
+  @override
+  String get backToClassicButton => 'CLASSIQUE';
+
+  @override
+  String get recordsTabLabel => 'Records';
+
+  @override
+  String get masteryTabLabel => 'Défis';
+
+  @override
+  String masteryProgressLabel(int solves) {
+    return '$solves puzzles résolus';
+  }
+
+  @override
+  String get rankApprentice => 'Apprenti';
+
+  @override
+  String get rankTactician => 'Tacticien';
+
+  @override
+  String get rankSpeedster => 'Rapide';
+
+  @override
+  String get rankGrandmaster => 'Grand Maître';
+
+  @override
+  String get rankLegend => 'Légende';
+
+  @override
+  String get challengeFirstWin => 'Première victoire';
+
+  @override
+  String get challengeThreeStar => 'Perfection 3 étoiles';
+
+  @override
+  String get challengeNoHint => 'Sans indice (3×)';
+
+  @override
+  String get challengeMoveLimit => 'Réussir Coups limités';
+
+  @override
+  String get challengeBlitz => 'Réussir Blitz chrono';
+
+  @override
+  String get challengeSpeed4x4 => '4×4 en moins de 30s';
+
+  @override
+  String get challengeMemory => 'Maîtriser le mode Mémoire';
+
+  @override
+  String get challengeMarathon5 => 'Atteindre la manche 5 du Marathon';
+
+  @override
+  String get challengeDaily3 => 'Série quotidienne de 3 jours';
+
+  @override
+  String get firstMoveGuide =>
+      'Touchez une tuile près de la case vide pour glisser';
 }

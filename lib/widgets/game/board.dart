@@ -45,6 +45,15 @@ class BoardWidget extends StatefulWidget {
   /// Optional corner tile number badges in Photo Mode.
   final bool showPhotoNumbers;
 
+  /// When true (Memory Mode after the initial memorize countdown), unmatched
+  /// tile numbers fade out while locked-in tiles remain visible.
+  final bool hideUnmatchedNumbers;
+
+  /// When true (first 2 moves for a brand-new player), gently highlights tiles
+  /// orthogonally adjacent to the empty space so the slide mechanic is obvious
+  /// at a glance without a modal tutorial.
+  final bool highlightMovableNeighbors;
+
   /// Callback emitting trauma impulses in `[0, 1]` for the board shake host.
   final void Function(double trauma)? onTrauma;
 
@@ -62,6 +71,8 @@ class BoardWidget extends StatefulWidget {
     this.enableVisualEffects = true,
     this.isPeekingPhoto = false,
     this.showPhotoNumbers = false,
+    this.hideUnmatchedNumbers = false,
+    this.highlightMovableNeighbors = false,
     this.onTrauma,
     this.onTap,
   });
@@ -850,6 +861,18 @@ class BoardWidgetState extends State<BoardWidget>
 
     final isHinted = widget.highlightedHintPoint != null &&
         widget.highlightedHintPoint == chip.currentPoint;
+    final manhattanToBlank =
+        (chip.currentPoint.x - board.blank.x).abs() +
+            (chip.currentPoint.y - board.blank.y).abs();
+    var isGuidedNeighbor = false;
+    if (widget.highlightMovableNeighbors && manhattanToBlank == 1) {
+      final hasUnmatchedNeighbor = board.chips.any((other) {
+        final d = (other.currentPoint.x - board.blank.x).abs() +
+            (other.currentPoint.y - board.blank.y).abs();
+        return d == 1 && other.currentPoint != other.targetPoint;
+      });
+      isGuidedNeighbor = !hasUnmatchedNeighbor || !extra.matched;
+    }
 
     Point<int>? hintDirection;
     if (isHinted) {
@@ -880,8 +903,11 @@ class BoardWidgetState extends State<BoardWidget>
         tileSize: chipSize,
         isMatched: extra.matched,
         isHinted: isHinted,
+        isGuidedNeighbor: isGuidedNeighbor,
         hintDirection: hintDirection,
         isDragging: extra.isDragging,
+        hideNumber:
+            widget.hideUnmatchedNumbers && !extra.matched && photoImage == null,
         glintProgress: extra.glintProgress,
         photoImage: photoImage,
         photoSrcRect: photoSrcRect,

@@ -879,6 +879,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{stars} / 3 Stars'**
   String starsEfficiencyLabel(int stars);
+
+  /// No description provided for @playModesSectionHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAY MODES'**
+  String get playModesSectionHeader;
+
+  /// No description provided for @modeClassicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get modeClassicTitle;
+
+  /// No description provided for @modeClassicSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeless sliding puzzle at your own pace'**
+  String get modeClassicSubtitle;
+
+  /// No description provided for @modeMoveLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move Limit'**
+  String get modeMoveLimitTitle;
+
+  /// No description provided for @modeMoveLimitSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Solve before your move budget runs out'**
+  String get modeMoveLimitSubtitle;
+
+  /// No description provided for @modeBlitzTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time Blitz'**
+  String get modeBlitzTitle;
+
+  /// No description provided for @modeBlitzSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat the clock — lock a row or column for +5s'**
+  String get modeBlitzSubtitle;
+
+  /// No description provided for @modeMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get modeMemoryTitle;
+
+  /// No description provided for @modeMemorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memorize the board before numbers vanish'**
+  String get modeMemorySubtitle;
+
+  /// No description provided for @modeMarathonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marathon'**
+  String get modeMarathonTitle;
+
+  /// No description provided for @modeMarathonSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Endless escalating boards on a shared clock'**
+  String get modeMarathonSubtitle;
+
+  /// No description provided for @modeUnlockProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Solve {remaining} more to unlock'**
+  String modeUnlockProgressLabel(int remaining);
+
+  /// No description provided for @modeUnlockedBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW MODE UNLOCKED'**
+  String get modeUnlockedBannerTitle;
+
+  /// No description provided for @tryModeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'TRY {mode}'**
+  String tryModeButton(String mode);
+
+  /// No description provided for @movesLeftLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MOVES LEFT'**
+  String get movesLeftLabel;
+
+  /// No description provided for @timeLeftLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'TIME LEFT'**
+  String get timeLeftLabel;
+
+  /// No description provided for @blitzBonusCallout.
+  ///
+  /// In en, this message translates to:
+  /// **'+{seconds}s BONUS'**
+  String blitzBonusCallout(int seconds);
+
+  /// No description provided for @marathonRoundCallout.
+  ///
+  /// In en, this message translates to:
+  /// **'ROUND {round}'**
+  String marathonRoundCallout(int round);
+
+  /// No description provided for @marathonRoundBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'R{round}'**
+  String marathonRoundBadge(int round);
+
+  /// No description provided for @memoryMemorizeCallout.
+  ///
+  /// In en, this message translates to:
+  /// **'MEMORIZE...'**
+  String get memoryMemorizeCallout;
+
+  /// No description provided for @memoryPeekButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Peek'**
+  String get memoryPeekButton;
+
+  /// No description provided for @outOfMovesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of Moves'**
+  String get outOfMovesTitle;
+
+  /// No description provided for @outOfMovesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'You ran out of moves with {matched}/{total} tiles in place.'**
+  String outOfMovesDescription(int matched, int total);
+
+  /// No description provided for @timeUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time\'s Up!'**
+  String get timeUpTitle;
+
+  /// No description provided for @timeUpDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock ran out with {matched}/{total} tiles in place.'**
+  String timeUpDescription(int matched, int total);
+
+  /// No description provided for @marathonOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marathon Complete'**
+  String get marathonOverTitle;
+
+  /// No description provided for @marathonOverDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'You cleared {rounds} rounds in {steps} total moves!'**
+  String marathonOverDescription(int rounds, int steps);
+
+  /// No description provided for @marathonRoundsClearedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ROUNDS'**
+  String get marathonRoundsClearedLabel;
+
+  /// No description provided for @marathonBestRoundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST RUN'**
+  String get marathonBestRoundLabel;
+
+  /// No description provided for @tryAgainButton.
+  ///
+  /// In en, this message translates to:
+  /// **'TRY AGAIN'**
+  String get tryAgainButton;
+
+  /// No description provided for @backToClassicButton.
+  ///
+  /// In en, this message translates to:
+  /// **'CLASSIC'**
+  String get backToClassicButton;
+
+  /// No description provided for @recordsTabLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Records'**
+  String get recordsTabLabel;
+
+  /// No description provided for @masteryTabLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Challenges'**
+  String get masteryTabLabel;
+
+  /// No description provided for @masteryProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{solves} total solves'**
+  String masteryProgressLabel(int solves);
+
+  /// No description provided for @rankApprentice.
+  ///
+  /// In en, this message translates to:
+  /// **'Apprentice'**
+  String get rankApprentice;
+
+  /// No description provided for @rankTactician.
+  ///
+  /// In en, this message translates to:
+  /// **'Tactician'**
+  String get rankTactician;
+
+  /// No description provided for @rankSpeedster.
+  ///
+  /// In en, this message translates to:
+  /// **'Speedster'**
+  String get rankSpeedster;
+
+  /// No description provided for @rankGrandmaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Grandmaster'**
+  String get rankGrandmaster;
+
+  /// No description provided for @rankLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Puzzle Legend'**
+  String get rankLegend;
+
+  /// No description provided for @challengeFirstWin.
+  ///
+  /// In en, this message translates to:
+  /// **'First Victory'**
+  String get challengeFirstWin;
+
+  /// No description provided for @challengeThreeStar.
+  ///
+  /// In en, this message translates to:
+  /// **'3-Star Perfection'**
+  String get challengeThreeStar;
+
+  /// No description provided for @challengeNoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Unaided Solver (3×)'**
+  String get challengeNoHint;
+
+  /// No description provided for @challengeMoveLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Move Limit'**
+  String get challengeMoveLimit;
+
+  /// No description provided for @challengeBlitz.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat Time Blitz'**
+  String get challengeBlitz;
+
+  /// No description provided for @challengeSpeed4x4.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub-30s Classic 4×4'**
+  String get challengeSpeed4x4;
+
+  /// No description provided for @challengeMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Conquer Memory Mode'**
+  String get challengeMemory;
+
+  /// No description provided for @challengeMarathon5.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach Marathon Round 5'**
+  String get challengeMarathon5;
+
+  /// No description provided for @challengeDaily3.
+  ///
+  /// In en, this message translates to:
+  /// **'3-Day Daily Streak'**
+  String get challengeDaily3;
+
+  /// No description provided for @firstMoveGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a tile next to the empty space to slide'**
+  String get firstMoveGuide;
 }
 
 class _AppLocalizationsDelegate

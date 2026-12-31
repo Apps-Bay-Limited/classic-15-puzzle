@@ -25,8 +25,12 @@ class ChipWidget extends StatefulWidget {
   final double tileSize;
   final bool isMatched;
   final bool isHinted;
+  final bool isGuidedNeighbor;
   final Point<int>? hintDirection;
   final bool isDragging;
+
+  /// When true (Memory Mode), smoothly conceals the numeral on unmatched tiles.
+  final bool hideNumber;
 
   /// `0.0` at rest; animates `0.0 -> 1.0` to sweep a diagonal specular sheen
   /// across the tile face when it locks into place or during celebrations.
@@ -54,8 +58,10 @@ class ChipWidget extends StatefulWidget {
     this.tileSize = 64.0,
     this.isMatched = false,
     this.isHinted = false,
+    this.isGuidedNeighbor = false,
     this.hintDirection,
     this.isDragging = false,
+    this.hideNumber = false,
     this.glintProgress = 0.0,
     this.onPressed,
     this.photoImage,
@@ -233,32 +239,51 @@ class _ChipWidgetState extends State<ChipWidget>
                     ),
                   ),
                 // Numeral (animated in sync with the tile face gradient so
-                // matched <-> unmatched transitions never desync text color).
+                // matched <-> unmatched transitions never desync text color;
+                // smoothly fades into minimal ceramic in Memory mode).
                 Center(
-                  child: AnimatedDefaultTextStyle(
-                    duration: AppMotion.duration(context, 170),
-                    curve: Curves.easeOutCubic,
-                    style: TextStyle(
-                      fontFamily: AppTypography.fontFamily,
-                      fontWeight: FontWeight.w800,
-                      fontSize: widget.fontSize,
-                      color: widget.fontColor,
-                      letterSpacing: -0.8,
-                      height: 1.0,
-                      fontFeatures: AppTypography.tabular,
-                      shadows: widget.isMatched
-                          ? [
-                              Shadow(
-                                color: Colors.black.withValues(alpha: 0.24),
-                                offset: const Offset(0, 1.2),
-                                blurRadius: 2.0,
-                              ),
-                            ]
-                          : null,
+                  child: AnimatedOpacity(
+                    opacity: widget.hideNumber ? 0.0 : 1.0,
+                    duration: AppMotion.duration(context, 280),
+                    curve: Curves.easeInOutCubic,
+                    child: AnimatedDefaultTextStyle(
+                      duration: AppMotion.duration(context, 170),
+                      curve: Curves.easeOutCubic,
+                      style: TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontWeight: FontWeight.w800,
+                        fontSize: widget.fontSize,
+                        color: widget.fontColor,
+                        letterSpacing: -0.8,
+                        height: 1.0,
+                        fontFeatures: AppTypography.tabular,
+                        shadows: widget.isMatched
+                            ? [
+                                Shadow(
+                                  color: Colors.black.withValues(alpha: 0.24),
+                                  offset: const Offset(0, 1.2),
+                                  blurRadius: 2.0,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Text(widget.text ?? ''),
                     ),
-                    child: Text(widget.text ?? ''),
                   ),
                 ),
+                // Subtle center engraved dot on hidden Memory tiles so they
+                // feel intentionally crafted rather than broken/empty.
+                if (widget.hideNumber && !isCompact)
+                  Center(
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: widget.fontColor.withValues(alpha: 0.22),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
               ],
             ),
     );
@@ -317,12 +342,18 @@ class _ChipWidgetState extends State<ChipWidget>
                     border: Border.all(
                       color: widget.isHinted
                           ? widget.sparkColor
-                          : (widget.isMatched
-                              ? Colors.white.withValues(alpha: 0.28)
-                              : (isDark
-                                  ? Colors.white.withValues(alpha: 0.08)
-                                  : Colors.white.withValues(alpha: 0.80))),
-                      width: widget.isHinted ? 2.4 : (isCompact ? 0.5 : 1.0),
+                          : (widget.isGuidedNeighbor
+                              ? widget.sparkColor.withValues(alpha: 0.78)
+                              : (widget.isMatched
+                                  ? Colors.white.withValues(alpha: 0.28)
+                                  : (isDark
+                                      ? Colors.white.withValues(alpha: 0.08)
+                                      : Colors.white.withValues(alpha: 0.80)))),
+                      width: widget.isHinted
+                          ? 2.4
+                          : (widget.isGuidedNeighbor
+                              ? 1.8
+                              : (isCompact ? 0.5 : 1.0)),
                     ),
                   ),
                   child: Stack(

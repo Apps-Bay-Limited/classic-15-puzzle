@@ -1,4 +1,5 @@
 import 'package:classic_15_puzzle/data/result.dart';
+import 'package:classic_15_puzzle/domain/game_mode.dart';
 import 'package:classic_15_puzzle/domain/rating.dart';
 import 'package:classic_15_puzzle/l10n/generated/app_localizations.dart';
 import 'package:classic_15_puzzle/play_games.dart';
@@ -8,6 +9,7 @@ import 'package:classic_15_puzzle/theme/app_radii.dart';
 import 'package:classic_15_puzzle/theme/app_spacing.dart';
 import 'package:classic_15_puzzle/theme/app_typography.dart';
 import 'package:classic_15_puzzle/widgets/game/format.dart';
+import 'package:classic_15_puzzle/widgets/game/mode_presentation.dart';
 import 'package:classic_15_puzzle/widgets/shared/result_stat_item.dart';
 import 'package:classic_15_puzzle/widgets/util/daily_challenge_container.dart';
 import 'package:classic_15_puzzle/widgets/util/haptics_manager.dart';
@@ -20,6 +22,8 @@ class GameVictoryDialog extends StatefulWidget {
   final bool isNewBestTime;
   final bool isNewBestMoves;
   final bool wasDailyChallenge;
+  final GameMode? newlyUnlockedMode;
+  final VoidCallback? onTryUnlockedMode;
   final VoidCallback? onPlayAgain;
 
   const GameVictoryDialog({
@@ -29,6 +33,8 @@ class GameVictoryDialog extends StatefulWidget {
     this.isNewBestTime = false,
     this.isNewBestMoves = false,
     this.wasDailyChallenge = false,
+    this.newlyUnlockedMode,
+    this.onTryUnlockedMode,
     this.onPlayAgain,
   });
 
@@ -299,19 +305,53 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
+            // Celebratory progressive-unlock reveal card when this victory
+            // unlocks the player's next mode!
+            if (widget.newlyUnlockedMode != null) ...[
+              _ModeUnlockRevealCard(
+                mode: widget.newlyUnlockedMode!,
+                onTryNow: widget.onTryUnlockedMode == null
+                    ? null
+                    : () {
+                        HapticsManager.medium(context);
+                        Navigator.of(context).pop();
+                        widget.onTryUnlockedMode!.call();
+                      },
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             if (widget.onPlayAgain != null) ...[
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.replay_rounded, size: 20),
-                  label: Text(l10n.playAgainButton),
-                  onPressed: () {
-                    HapticsManager.medium(context);
-                    Navigator.of(context).pop();
-                    widget.onPlayAgain!.call();
-                  },
-                ),
+                child: widget.newlyUnlockedMode != null
+                    ? OutlinedButton.icon(
+                        icon: const Icon(Icons.replay_rounded, size: 19),
+                        label: Text(l10n.playAgainButton),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.sm),
+                          ),
+                        ),
+                        onPressed: () {
+                          HapticsManager.medium(context);
+                          Navigator.of(context).pop();
+                          widget.onPlayAgain!.call();
+                        },
+                      )
+                    : FilledButton.icon(
+                        icon: const Icon(Icons.replay_rounded, size: 20),
+                        label: Text(l10n.playAgainButton),
+                        onPressed: () {
+                          HapticsManager.medium(context);
+                          Navigator.of(context).pop();
+                          widget.onPlayAgain!.call();
+                        },
+                      ),
               ),
               const SizedBox(height: AppSpacing.xs),
             ],
@@ -351,6 +391,116 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ModeUnlockRevealCard extends StatelessWidget {
+  final GameMode mode;
+  final VoidCallback? onTryNow;
+
+  const _ModeUnlockRevealCard({
+    required this.mode,
+    this.onTryNow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = ModePresentation.accent(mode, colorScheme.primary);
+    final modeTitle = ModePresentation.title(l10n, mode);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            accent.withValues(alpha: isDark ? 0.22 : 0.13),
+            AppColors.accentGold.withValues(alpha: isDark ? 0.12 : 0.07),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(
+          color: accent.withValues(alpha: 0.42),
+          width: 1.3,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.lock_open_rounded, size: 14, color: accent),
+              const SizedBox(width: 5),
+              Text(
+                l10n.modeUnlockedBannerTitle,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.0,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.24 : 0.16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                alignment: Alignment.center,
+                child: Icon(ModePresentation.icon(mode), size: 21, color: accent),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      modeTitle,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      ModePresentation.subtitle(l10n, mode),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (onTryNow != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: onTryNow,
+                child: Text(l10n.tryModeButton(modeTitle).toUpperCase()),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -11,6 +11,7 @@ import 'package:classic_15_puzzle/widgets/game/page.dart';
 import 'package:classic_15_puzzle/widgets/util/ads_manager.dart';
 import 'package:classic_15_puzzle/widgets/util/in_app_reviewer_helper.dart';
 import 'package:classic_15_puzzle/widgets/util/daily_challenge_container.dart';
+import 'package:classic_15_puzzle/widgets/util/progression_container.dart';
 import 'package:classic_15_puzzle/widgets/util/purchase_container.dart';
 import 'package:classic_15_puzzle/widgets/util/theme_unlock_container.dart';
 import 'package:flutter/foundation.dart';
@@ -43,9 +44,11 @@ void main() async {
       const PurchaseContainer(
         child: ThemeUnlockContainer(
           child: DailyChallengeContainer(
-            child: PlayGamesContainer(
-              child: ConfigUiContainer(
-                child: MyApp(),
+            child: ProgressionContainer(
+              child: PlayGamesContainer(
+                child: ConfigUiContainer(
+                  child: MyApp(),
+                ),
               ),
             ),
           ),

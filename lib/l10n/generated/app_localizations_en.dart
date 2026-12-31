@@ -459,4 +459,171 @@ class AppLocalizationsEn extends AppLocalizations {
   String starsEfficiencyLabel(int stars) {
     return '$stars / 3 Stars';
   }
+
+  @override
+  String get playModesSectionHeader => 'PLAY MODES';
+
+  @override
+  String get modeClassicTitle => 'Classic';
+
+  @override
+  String get modeClassicSubtitle => 'Timeless sliding puzzle at your own pace';
+
+  @override
+  String get modeMoveLimitTitle => 'Move Limit';
+
+  @override
+  String get modeMoveLimitSubtitle => 'Solve before your move budget runs out';
+
+  @override
+  String get modeBlitzTitle => 'Time Blitz';
+
+  @override
+  String get modeBlitzSubtitle =>
+      'Beat the clock — lock a row or column for +5s';
+
+  @override
+  String get modeMemoryTitle => 'Memory';
+
+  @override
+  String get modeMemorySubtitle => 'Memorize the board before numbers vanish';
+
+  @override
+  String get modeMarathonTitle => 'Marathon';
+
+  @override
+  String get modeMarathonSubtitle =>
+      'Endless escalating boards on a shared clock';
+
+  @override
+  String modeUnlockProgressLabel(int remaining) {
+    return 'Solve $remaining more to unlock';
+  }
+
+  @override
+  String get modeUnlockedBannerTitle => 'NEW MODE UNLOCKED';
+
+  @override
+  String tryModeButton(String mode) {
+    return 'TRY $mode';
+  }
+
+  @override
+  String get movesLeftLabel => 'MOVES LEFT';
+
+  @override
+  String get timeLeftLabel => 'TIME LEFT';
+
+  @override
+  String blitzBonusCallout(int seconds) {
+    return '+${seconds}s BONUS';
+  }
+
+  @override
+  String marathonRoundCallout(int round) {
+    return 'ROUND $round';
+  }
+
+  @override
+  String marathonRoundBadge(int round) {
+    return 'R$round';
+  }
+
+  @override
+  String get memoryMemorizeCallout => 'MEMORIZE...';
+
+  @override
+  String get memoryPeekButton => 'Peek';
+
+  @override
+  String get outOfMovesTitle => 'Out of Moves';
+
+  @override
+  String outOfMovesDescription(int matched, int total) {
+    return 'You ran out of moves with $matched/$total tiles in place.';
+  }
+
+  @override
+  String get timeUpTitle => 'Time\'s Up!';
+
+  @override
+  String timeUpDescription(int matched, int total) {
+    return 'The clock ran out with $matched/$total tiles in place.';
+  }
+
+  @override
+  String get marathonOverTitle => 'Marathon Complete';
+
+  @override
+  String marathonOverDescription(int rounds, int steps) {
+    return 'You cleared $rounds rounds in $steps total moves!';
+  }
+
+  @override
+  String get marathonRoundsClearedLabel => 'ROUNDS';
+
+  @override
+  String get marathonBestRoundLabel => 'BEST RUN';
+
+  @override
+  String get tryAgainButton => 'TRY AGAIN';
+
+  @override
+  String get backToClassicButton => 'CLASSIC';
+
+  @override
+  String get recordsTabLabel => 'Records';
+
+  @override
+  String get masteryTabLabel => 'Challenges';
+
+  @override
+  String masteryProgressLabel(int solves) {
+    return '$solves total solves';
+  }
+
+  @override
+  String get rankApprentice => 'Apprentice';
+
+  @override
+  String get rankTactician => 'Tactician';
+
+  @override
+  String get rankSpeedster => 'Speedster';
+
+  @override
+  String get rankGrandmaster => 'Grandmaster';
+
+  @override
+  String get rankLegend => 'Puzzle Legend';
+
+  @override
+  String get challengeFirstWin => 'First Victory';
+
+  @override
+  String get challengeThreeStar => '3-Star Perfection';
+
+  @override
+  String get challengeNoHint => 'Unaided Solver (3×)';
+
+  @override
+  String get challengeMoveLimit => 'Clear Move Limit';
+
+  @override
+  String get challengeBlitz => 'Beat Time Blitz';
+
+  @override
+  String get challengeSpeed4x4 => 'Sub-30s Classic 4×4';
+
+  @override
+  String get challengeMemory => 'Conquer Memory Mode';
+
+  @override
+  String get challengeMarathon5 => 'Reach Marathon Round 5';
+
+  @override
+  String get challengeDaily3 => '3-Day Daily Streak';
+
+  @override
+  String get firstMoveGuide => 'Tap a tile next to the empty space to slide';
 }

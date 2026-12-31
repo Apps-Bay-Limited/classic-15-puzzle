@@ -453,4 +453,169 @@ class AppLocalizationsJa extends AppLocalizations {
   String starsEfficiencyLabel(int stars) {
     return '$stars / 3 つ星';
   }
+
+  @override
+  String get playModesSectionHeader => 'ゲームモード';
+
+  @override
+  String get modeClassicTitle => 'クラシック';
+
+  @override
+  String get modeClassicSubtitle => 'マイペースで楽しむ王道スライドパズル';
+
+  @override
+  String get modeMoveLimitTitle => '手数制限';
+
+  @override
+  String get modeMoveLimitSubtitle => '残り手数がゼロになる前にクリア';
+
+  @override
+  String get modeBlitzTitle => 'タイムブリッツ';
+
+  @override
+  String get modeBlitzSubtitle => '制限時間勝負——行や列が揃うと +5秒';
+
+  @override
+  String get modeMemoryTitle => 'メモリー';
+
+  @override
+  String get modeMemorySubtitle => '数字が消える前に配置を記憶しよう';
+
+  @override
+  String get modeMarathonTitle => 'マラソン';
+
+  @override
+  String get modeMarathonSubtitle => '共通タイマーで難度が上がる連続クリア';
+
+  @override
+  String modeUnlockProgressLabel(int remaining) {
+    return 'あと$remaining回クリアで解放';
+  }
+
+  @override
+  String get modeUnlockedBannerTitle => '新モード解放！';
+
+  @override
+  String tryModeButton(String mode) {
+    return '$modeを遊ぶ';
+  }
+
+  @override
+  String get movesLeftLabel => '残り手数';
+
+  @override
+  String get timeLeftLabel => '残り時間';
+
+  @override
+  String blitzBonusCallout(int seconds) {
+    return '+$seconds秒 ボーナス';
+  }
+
+  @override
+  String marathonRoundCallout(int round) {
+    return 'ラウンド $round';
+  }
+
+  @override
+  String marathonRoundBadge(int round) {
+    return 'R$round';
+  }
+
+  @override
+  String get memoryMemorizeCallout => '配置を記憶中…';
+
+  @override
+  String get memoryPeekButton => 'チラ見';
+
+  @override
+  String get outOfMovesTitle => '手数切れ';
+
+  @override
+  String outOfMovesDescription(int matched, int total) {
+    return '手数がなくなりました（$matched/$total 揃い）。';
+  }
+
+  @override
+  String get timeUpTitle => 'タイムアップ！';
+
+  @override
+  String timeUpDescription(int matched, int total) {
+    return '時間切れです（$matched/$total 揃い）。';
+  }
+
+  @override
+  String get marathonOverTitle => 'マラソン終了';
+
+  @override
+  String marathonOverDescription(int rounds, int steps) {
+    return '合計$steps手で$roundsラウンドをクリア！';
+  }
+
+  @override
+  String get marathonRoundsClearedLabel => 'クリア数';
+
+  @override
+  String get marathonBestRoundLabel => 'ベスト記録';
+
+  @override
+  String get tryAgainButton => 'もう一度挑戦';
+
+  @override
+  String get backToClassicButton => 'クラシック';
+
+  @override
+  String get recordsTabLabel => '記録';
+
+  @override
+  String get masteryTabLabel => 'チャレンジ';
+
+  @override
+  String masteryProgressLabel(int solves) {
+    return '通算 $solves クリア';
+  }
+
+  @override
+  String get rankApprentice => '見習い';
+
+  @override
+  String get rankTactician => '戦術家';
+
+  @override
+  String get rankSpeedster => 'スピードスター';
+
+  @override
+  String get rankGrandmaster => 'グランドマスター';
+
+  @override
+  String get rankLegend => 'パズルレジェンド';
+
+  @override
+  String get challengeFirstWin => '初クリア';
+
+  @override
+  String get challengeThreeStar => '3つ星パーフェクト';
+
+  @override
+  String get challengeNoHint => 'ヒントなしで3回クリア';
+
+  @override
+  String get challengeMoveLimit => '手数制限をクリア';
+
+  @override
+  String get challengeBlitz => 'タイムブリッツをクリア';
+
+  @override
+  String get challengeSpeed4x4 => '4×4を30秒未満でクリア';
+
+  @override
+  String get challengeMemory => 'メモリーモードをクリア';
+
+  @override
+  String get challengeMarathon5 => 'マラソン第5ラウンド到達';
+
+  @override
+  String get challengeDaily3 => 'デイリー3日連続クリア';
+
+  @override
+  String get firstMoveGuide => '空きマスの隣のタイルをタップしてスライド';
 }
