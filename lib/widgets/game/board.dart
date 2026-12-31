@@ -126,6 +126,16 @@ class BoardWidgetState extends State<BoardWidget>
       widget.enableVisualEffects &&
       !AppMotion.disableAnimations(context);
 
+  /// Safely forwards trauma impulses to an ancestor [TraumaShakeHost] after the
+  /// current frame build finishes, preventing `setState() called during build`
+  /// when moves/celebrations are detected inside [didUpdateWidget].
+  void _emitTrauma(double amount) {
+    if (!_juiceEnabled || widget.onTrauma == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onTrauma?.call(amount);
+    });
+  }
+
   int _animDurationMs(int duration) {
     if (AppMotion.disableAnimations(context)) return 0;
     final mult = _isSpeedRunModeEnabled
@@ -304,7 +314,7 @@ class BoardWidgetState extends State<BoardWidget>
     if (_isInteractiveBoard) {
       if (isMultiTileSlide) {
         HapticsManager.medium(context);
-        if (_juiceEnabled) widget.onTrauma?.call(0.14);
+        _emitTrauma(0.14);
       } else {
         HapticsManager.light(context);
       }
@@ -404,7 +414,7 @@ class BoardWidgetState extends State<BoardWidget>
 
     if (_juiceEnabled) {
       final tileSize = widget.size / widget.board.size;
-      widget.onTrauma?.call(0.18);
+      _emitTrauma(0.18);
       _effects.emitTileLock(
         center: _tileCenterOffset(chip.currentPoint),
         tileSize: tileSize,
@@ -424,7 +434,7 @@ class BoardWidgetState extends State<BoardWidget>
 
     if (_juiceEnabled) {
       final tileSize = widget.size / widget.board.size;
-      widget.onTrauma?.call(0.36);
+      _emitTrauma(0.36);
       _effects.emitLineComplete(
         tileCenters:
             lineChips.map((c) => _tileCenterOffset(c.currentPoint)).toList(),
@@ -445,7 +455,7 @@ class BoardWidgetState extends State<BoardWidget>
     }
 
     if (_juiceEnabled) {
-      widget.onTrauma?.call(0.68);
+      _emitTrauma(0.68);
       _effects.emitVictoryBurst(
         areaSize: Size(widget.size, widget.size),
         primaryAccent: widget.theme.sparkColor,
@@ -460,7 +470,7 @@ class BoardWidgetState extends State<BoardWidget>
       SoundManager.playBump();
     }
     if (_juiceEnabled) {
-      widget.onTrauma?.call(0.10);
+      _emitTrauma(0.10);
     }
     if (AppMotion.disableAnimations(context)) return;
 
@@ -950,7 +960,39 @@ class BoardWidgetState extends State<BoardWidget>
     final chipWidgetSize = boardWidgetSize / board.size;
 
     final activeChip = _findActiveChip(details.globalPosition);
-    if (activeChip == null) return;
+    if (activeChip == null) {
+      // Started a swipe inside the empty socket: pull the adjacent tile from
+      // the opposite direction into the blank on flick/drag release.
+      var accumDx = 0.0;
+      var accumDy = 0.0;
+      _onPanUpdateDelegate = (dx, dy) {
+        accumDx += dx;
+        accumDy += dy;
+      };
+      _onPanEndDelegate = (vx, vy) {
+        final scoreX = accumDx.abs() + vx.abs() * 0.05;
+        final scoreY = accumDy.abs() + vy.abs() * 0.05;
+        if (max(scoreX, scoreY) >= 18.0) {
+          final Point<int> source;
+          if (scoreX >= scoreY) {
+            final dir = (accumDx + vx * 0.02) >= 0 ? -1 : 1;
+            source = Point<int>(board.blank.x + dir, board.blank.y);
+          } else {
+            final dir = (accumDy + vy * 0.02) >= 0 ? -1 : 1;
+            source = Point<int>(board.blank.x, board.blank.y + dir);
+          }
+          if (source.x >= 0 &&
+              source.x < board.size &&
+              source.y >= 0 &&
+              source.y < board.size) {
+            widget.onTap?.call(source);
+          }
+        }
+        _onPanUpdateDelegate = null;
+        _onPanEndDelegate = null;
+      };
+      return;
+    }
 
     final game = Game.instance;
     final aPointInt = activeChip.currentPoint;

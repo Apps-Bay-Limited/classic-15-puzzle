@@ -118,5 +118,18 @@
   "switchGridSizeTitle": "棋盤尺寸",
   "gridDifficulty3": "輕量 · 8 格",
   "gridDifficulty4": "經典 · 15 格",
-  "gridDifficulty5": "大師 · 24 格"
+  "gridDifficulty5": "大師 · 24 格",
+
+  "calloutRowLocked": "第 {number} 列已歸位",
+  "calloutColLocked": "第 {number} 欄已歸位",
+  "calloutChain": "連鎖 ×{count}",
+  "calloutFinalStretch": "最後衝刺",
+  "appearanceLabel": "外觀模式",
+  "themeModeSystem": "跟隨系統",
+  "themeModeLight": "淺色",
+  "themeModeDark": "深色",
+  "streakCurrentLabel": "目前連續",
+  "streakBestLabel": "歷史最佳",
+  "streakDaysValue": "{days} 天",
+  "starsEfficiencyLabel": "{stars} / 3 星評級"
 }

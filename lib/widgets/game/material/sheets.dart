@@ -205,10 +205,8 @@ class SettingsPage extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 child: Column(
                   children: [
-                    _SettingsToggle(
-                      icon: Icons.dark_mode_rounded,
-                      label: l10n.darkModeLabel,
-                      value: ui?.useDarkTheme ?? isDark,
+                    _AppearancePickerRow(
+                      useDarkTheme: ui?.useDarkTheme,
                       onChanged: (value) {
                         HapticsManager.selection(context);
                         ui?.setUseDarkTheme(value, save: true);
@@ -281,6 +279,7 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
               const _RemoveAdsSection(),
               const _PrivacyOptionsRow(),
+              if (kDebugMode) const _DebugThemeResetFooter(),
             ],
           ),
         ),
@@ -758,19 +757,14 @@ class _ThemesSection extends StatelessWidget {
                         Icons.chevron_right_rounded,
                         color: colorScheme.outline,
                       ),
-                      onTap: () async {
-                        HapticsManager.selection(context);
-                        final filename =
-                            await PhotoThemeManager.pickAndSavePhoto();
-                        if (filename == null || !context.mounted) return;
-                        ui.setPhotoMode(true, filename: filename, save: true);
-                      },
-                    ),
-                  ),
-                if (kDebugMode) ...[
-                  const _CardDivider(),
-                  _DebugResetThemeUnlockTile(themeUnlock: themeUnlock),
-                ],
+              onTap: () async {
+                HapticsManager.selection(context);
+                final filename = await PhotoThemeManager.pickAndSavePhoto();
+                if (filename == null || !context.mounted) return;
+                ui.setPhotoMode(true, filename: filename, save: true);
+              },
+            ),
+          ),
               ],
             ),
           ),
@@ -921,6 +915,155 @@ class _ThemeSwatch extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 3-way System / Light / Dark appearance picker inside the Gameplay card.
+class _AppearancePickerRow extends StatelessWidget {
+  final bool? useDarkTheme;
+  final ValueChanged<bool?> onChanged;
+
+  const _AppearancePickerRow({
+    required this.useDarkTheme,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+
+    final options = [
+      (null, l10n.themeModeSystem),
+      (false, l10n.themeModeLight),
+      (true, l10n.themeModeDark),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.11),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.contrast_rounded,
+                  color: colorScheme.primary,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Text(
+                l10n.appearanceLabel,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                for (final (modeValue, label) in options)
+                  Expanded(
+                    child: _AppearanceSegment(
+                      label: label,
+                      selected: useDarkTheme == modeValue,
+                      onTap: () => onChanged(modeValue),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppearanceSegment extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _AppearanceSegment({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: selected
+          ? BoxDecoration(
+              color: colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(9),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            )
+          : null,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(9),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(9),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected
+                    ? colorScheme.primary
+                    : colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DebugThemeResetFooter extends StatelessWidget {
+  const _DebugThemeResetFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    final themeUnlock = ThemeUnlockContainer.of(context);
+    if (themeUnlock == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: _SettingsCard(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        child: _DebugResetThemeUnlockTile(themeUnlock: themeUnlock),
       ),
     );
   }

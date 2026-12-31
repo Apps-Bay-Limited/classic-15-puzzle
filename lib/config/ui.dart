@@ -153,16 +153,18 @@ class ConfigUiContainerState extends State<ConfigUiContainer> {
     setPhotoMode(isPhotoModeEnabled, filename: storedPhotoFilename);
   }
 
-  /// Sets if user want app to show up in a dark theme or
-  /// a white theme.
+  /// Sets the appearance override (`true` = dark, `false` = light, `null` =
+  /// follow system). Persists clearing back to system when [save] is true.
   void setUseDarkTheme(final bool? useDarkTheme,
       {final bool save = false}) async {
-    // Save the choice if we
-    // want to.
-    if (save && useDarkTheme != null) {
+    if (save) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        prefs.setBool(_keyUseDarkTheme, useDarkTheme);
+        if (useDarkTheme == null) {
+          await prefs.remove(_keyUseDarkTheme);
+        } else {
+          await prefs.setBool(_keyUseDarkTheme, useDarkTheme);
+        }
       } on Exception {
         // Ignored
       }

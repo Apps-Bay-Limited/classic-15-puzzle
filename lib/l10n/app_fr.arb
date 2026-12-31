@@ -118,5 +118,18 @@
   "switchGridSizeTitle": "Taille de la grille",
   "gridDifficulty3": "Rapide · 8 tuiles",
   "gridDifficulty4": "Classique · 15 tuiles",
-  "gridDifficulty5": "Maître · 24 tuiles"
+  "gridDifficulty5": "Maître · 24 tuiles",
+
+  "calloutRowLocked": "LIGNE {number} COMPLÈTE",
+  "calloutColLocked": "COL {number} COMPLÈTE",
+  "calloutChain": "SÉRIE ×{count}",
+  "calloutFinalStretch": "DERNIÈRE LIGNE DROITE",
+  "appearanceLabel": "Apparence",
+  "themeModeSystem": "Système",
+  "themeModeLight": "Clair",
+  "themeModeDark": "Sombre",
+  "streakCurrentLabel": "SÉRIE ACTUELLE",
+  "streakBestLabel": "MEILLEURE SÉRIE",
+  "streakDaysValue": "{days}j",
+  "starsEfficiencyLabel": "{stars} / 3 étoiles"
 }

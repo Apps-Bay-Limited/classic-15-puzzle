@@ -404,6 +404,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get gridDifficulty5 => '大师 · 24 格';
+
+  @override
+  String calloutRowLocked(int number) {
+    return '第 $number 行已归位';
+  }
+
+  @override
+  String calloutColLocked(int number) {
+    return '第 $number 列已归位';
+  }
+
+  @override
+  String calloutChain(int count) {
+    return '连锁 ×$count';
+  }
+
+  @override
+  String get calloutFinalStretch => '最后冲刺';
+
+  @override
+  String get appearanceLabel => '外观模式';
+
+  @override
+  String get themeModeSystem => '跟随系统';
+
+  @override
+  String get themeModeLight => '浅色';
+
+  @override
+  String get themeModeDark => '深色';
+
+  @override
+  String get streakCurrentLabel => '当前连续';
+
+  @override
+  String get streakBestLabel => '历史最佳';
+
+  @override
+  String streakDaysValue(int days) {
+    return '$days 天';
+  }
+
+  @override
+  String starsEfficiencyLabel(int stars) {
+    return '$stars / 3 星评级';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -806,4 +852,50 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get gridDifficulty5 => '大師 · 24 格';
+
+  @override
+  String calloutRowLocked(int number) {
+    return '第 $number 列已歸位';
+  }
+
+  @override
+  String calloutColLocked(int number) {
+    return '第 $number 欄已歸位';
+  }
+
+  @override
+  String calloutChain(int count) {
+    return '連鎖 ×$count';
+  }
+
+  @override
+  String get calloutFinalStretch => '最後衝刺';
+
+  @override
+  String get appearanceLabel => '外觀模式';
+
+  @override
+  String get themeModeSystem => '跟隨系統';
+
+  @override
+  String get themeModeLight => '淺色';
+
+  @override
+  String get themeModeDark => '深色';
+
+  @override
+  String get streakCurrentLabel => '目前連續';
+
+  @override
+  String get streakBestLabel => '歷史最佳';
+
+  @override
+  String streakDaysValue(int days) {
+    return '$days 天';
+  }
+
+  @override
+  String starsEfficiencyLabel(int stars) {
+    return '$stars / 3 星評級';
+  }
 }

@@ -50,6 +50,26 @@ void main() {
       expect(prefs.getBool('ui::sound_enabled'), isFalse);
     });
 
+    testWidgets('setUseDarkTheme persists dark/light and clears back to system',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final ui = await pumpContainer(tester);
+
+      ui.setUseDarkTheme(true, save: true);
+      await tester.pump();
+      expect(ui.useDarkTheme, isTrue);
+
+      var prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('ui::dark_theme_enabled'), isTrue);
+
+      ui.setUseDarkTheme(null, save: true);
+      await tester.pump();
+      expect(ui.useDarkTheme, isNull);
+
+      prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey('ui::dark_theme_enabled'), isFalse);
+    });
+
     testWidgets('setHasSeenTutorial persists when save is true',
         (tester) async {
       SharedPreferences.setMockInitialValues({});

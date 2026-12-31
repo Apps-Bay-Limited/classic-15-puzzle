@@ -560,3 +560,277 @@ class _TraumaShakeHostState extends State<TraumaShakeHost>
     );
   }
 }
+
+/// Crisp floating micro-callout badge (e.g. `ROW 1 LOCKED`, `CHAIN ×3`,
+/// `FINAL STRETCH`) that rises gently above the board and fades out cleanly.
+class BoardCalloutBanner extends StatefulWidget {
+  final int? calloutId;
+  final String? text;
+  final IconData icon;
+  final Color accentColor;
+  final bool enabled;
+
+  const BoardCalloutBanner({
+    super.key,
+    required this.calloutId,
+    required this.text,
+    required this.icon,
+    required this.accentColor,
+    this.enabled = true,
+  });
+
+  @override
+  State<BoardCalloutBanner> createState() => _BoardCalloutBannerState();
+}
+
+class _BoardCalloutBannerState extends State<BoardCalloutBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  String? _activeText;
+  IconData _activeIcon = Icons.auto_awesome_rounded;
+  Color _activeColor = Colors.amber;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1150),
+    );
+    if (widget.calloutId != null && widget.text != null && widget.enabled) {
+      _trigger();
+    }
+  }
+
+  @override
+  void didUpdateWidget(BoardCalloutBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.calloutId != null &&
+        widget.calloutId != oldWidget.calloutId &&
+        widget.text != null &&
+        widget.enabled) {
+      _trigger();
+    } else if (!widget.enabled && _controller.isAnimating) {
+      _controller.stop();
+      setState(() => _activeText = null);
+    }
+  }
+
+  void _trigger() {
+    _activeText = widget.text;
+    _activeIcon = widget.icon;
+    _activeColor = widget.accentColor;
+    _controller.forward(from: 0.0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_activeText == null || !widget.enabled) {
+      return const SizedBox.shrink();
+    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final t = _controller.value;
+          if (t == 0.0 || t >= 1.0) return const SizedBox.shrink();
+
+          // Enter 0..0.18 (pop up), hold 0.18..0.72, exit 0.72..1.0 (rise & fade)
+          final double opacity;
+          final double dy;
+          final double scale;
+          if (t < 0.18) {
+            final u = Curves.easeOutBack.transform(t / 0.18);
+            opacity = (t / 0.14).clamp(0.0, 1.0);
+            dy = 10.0 * (1.0 - u);
+            scale = 0.86 + 0.14 * u;
+          } else if (t < 0.72) {
+            opacity = 1.0;
+            dy = 0.0;
+            scale = 1.0;
+          } else {
+            final u = Curves.easeInCubic.transform((t - 0.72) / 0.28);
+            opacity = (1.0 - u).clamp(0.0, 1.0);
+            dy = -8.0 * u;
+            scale = 1.0 - 0.04 * u;
+          }
+
+          return Opacity(
+            opacity: opacity,
+            child: Transform.translate(
+              offset: Offset(0, dy),
+              child: Transform.scale(scale: scale, child: child),
+            ),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: isDark
+                ? const Color(0xFF28211C).withValues(alpha: 0.94)
+                : Colors.white.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: _activeColor.withValues(alpha: 0.45),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _activeColor.withValues(alpha: isDark ? 0.26 : 0.18),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(_activeIcon, size: 14, color: _activeColor),
+              const SizedBox(width: 5),
+              Text(
+                _activeText!,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.7,
+                  color: _activeColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Subtle breathing halo around the board tray during the endgame final
+/// stretch (when <= 3 tiles remain out of place). Zero ticker work when idle.
+class EndgameRimGlow extends StatefulWidget {
+  final bool active;
+  final Color color;
+  final double borderRadius;
+  final Widget child;
+
+  const EndgameRimGlow({
+    super.key,
+    required this.active,
+    required this.color,
+    required this.borderRadius,
+    required this.child,
+  });
+
+  @override
+  State<EndgameRimGlow> createState() => _EndgameRimGlowState();
+}
+
+class _EndgameRimGlowState extends State<EndgameRimGlow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+    if (widget.active) _pulse.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(EndgameRimGlow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!widget.active && _pulse.isAnimating) {
+      _pulse.stop();
+      _pulse.value = 0.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active) return widget.child;
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, child) {
+        final v = Curves.easeInOutSine.transform(_pulse.value);
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            boxShadow: [
+              BoxShadow(
+                color: widget.color.withValues(alpha: 0.14 + 0.18 * v),
+                blurRadius: 18 + 10 * v,
+                spreadRadius: 1.0 + 1.5 * v,
+              ),
+            ],
+          ),
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// Smooth vertical micro-roll counter for integer HUD values (like MOVES).
+class RollingCounterText extends StatelessWidget {
+  final int value;
+  final TextStyle style;
+  final bool animate;
+
+  const RollingCounterText({
+    super.key,
+    required this.value,
+    required this.style,
+    this.animate = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!animate) {
+      return Text('$value', style: style, maxLines: 1, softWrap: false);
+    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 120),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) {
+        return FadeTransition(
+          opacity: anim,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.28),
+              end: Offset.zero,
+            ).animate(anim),
+            child: child,
+          ),
+        );
+      },
+      child: Text(
+        '$value',
+        key: ValueKey<int>(value),
+        style: style,
+        maxLines: 1,
+        softWrap: false,
+      ),
+    );
+  }
+}
+

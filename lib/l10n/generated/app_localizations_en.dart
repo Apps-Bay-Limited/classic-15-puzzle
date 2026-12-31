@@ -413,4 +413,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gridDifficulty5 => 'Master · 24 tiles';
+
+  @override
+  String calloutRowLocked(int number) {
+    return 'ROW $number LOCKED';
+  }
+
+  @override
+  String calloutColLocked(int number) {
+    return 'COL $number LOCKED';
+  }
+
+  @override
+  String calloutChain(int count) {
+    return 'CHAIN ×$count';
+  }
+
+  @override
+  String get calloutFinalStretch => 'FINAL STRETCH';
+
+  @override
+  String get appearanceLabel => 'Appearance';
+
+  @override
+  String get themeModeSystem => 'System';
+
+  @override
+  String get themeModeLight => 'Light';
+
+  @override
+  String get themeModeDark => 'Dark';
+
+  @override
+  String get streakCurrentLabel => 'CURRENT STREAK';
+
+  @override
+  String get streakBestLabel => 'BEST STREAK';
+
+  @override
+  String streakDaysValue(int days) {
+    return '${days}d';
+  }
+
+  @override
+  String starsEfficiencyLabel(int stars) {
+    return '$stars / 3 Stars';
+  }
 }

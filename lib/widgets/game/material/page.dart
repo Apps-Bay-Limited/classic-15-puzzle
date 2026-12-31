@@ -263,87 +263,176 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     final daily = DailyChallengeContainer.of(context);
     if (daily == null) return;
 
+    final nowUtc = DateTime.now().toUtc();
+    const months = [
+      'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+      'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+    ];
+    final dateLabel = '${months[nowUtc.month - 1]} ${nowUtc.day}';
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: AppColors.accentGold.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.local_fire_department_rounded,
-                size: 20,
-                color: AppColors.accentGold,
-              ),
+      builder: (dialogContext) {
+        final colorScheme = Theme.of(dialogContext).colorScheme;
+        final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
+        return Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+            side: BorderSide(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.7),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                l10n.dailyChallengeTitle,
-                style: AppTypography.dialogTitle(context),
-              ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.md,
             ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.dailyChallengeDescription(dailyChallengeBoardSize)),
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(AppRadii.sm),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (daily.isCompletedToday) ...[
-                    Text(
-                      l10n.dailyChallengeDoneToday,
-                      style: const TextStyle(
-                        color: AppColors.accentSuccess,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                  Text(
-                    l10n.dailyStreakLabel(daily.streak, daily.bestStreak),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Date + Grid badge
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentGold
+                        .withValues(alpha: isDark ? 0.18 : 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppColors.accentGold.withValues(alpha: 0.35),
                     ),
                   ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.local_fire_department_rounded,
+                        size: 14,
+                        color: AppColors.accentGold,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$dateLabel · ${l10n.gridSizeLabel('$dailyChallengeBoardSize')}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: AppColors.accentGold,
+                          fontFeatures: AppTypography.tabular,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  l10n.dailyChallengeTitle,
+                  style: AppTypography.dialogTitle(dialogContext)
+                      .copyWith(fontSize: 22),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  l10n.dailyChallengeDescription(dailyChallengeBoardSize),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colorScheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (daily.isCompletedToday) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentSuccess.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.accentSuccess.withValues(alpha: 0.32),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          size: 16,
+                          color: AppColors.accentSuccess,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          l10n.dailyChallengeDoneToday
+                              .replaceAll('✓', '')
+                              .trim(),
+                          style: const TextStyle(
+                            color: AppColors.accentSuccess,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                 ],
-              ),
+                // Twin streak metric cards
+                Row(
+                  children: [
+                    Expanded(
+                      child: _DailyStreakCard(
+                        label: l10n.streakCurrentLabel,
+                        value: l10n.streakDaysValue(daily.streak),
+                        icon: Icons.local_fire_department_rounded,
+                        accent: AppColors.accentGold,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: _DailyStreakCard(
+                        label: l10n.streakBestLabel,
+                        value: l10n.streakDaysValue(daily.bestStreak),
+                        icon: Icons.emoji_events_rounded,
+                        accent: colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    icon: Icon(
+                      daily.isCompletedToday
+                          ? Icons.replay_rounded
+                          : Icons.play_arrow_rounded,
+                      size: 20,
+                    ),
+                    label: Text(
+                      daily.isCompletedToday
+                          ? l10n.dailyChallengeReplayButton
+                          : l10n.dailyChallengeStartButton,
+                    ),
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(l10n.close),
+                ),
+              ],
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.close),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(
-              daily.isCompletedToday
-                  ? l10n.dailyChallengeReplayButton
-                  : l10n.dailyChallengeStartButton,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
 
     if (confirmed != true || !mounted) return;
@@ -627,111 +716,176 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     final matched = presenter.matchedCount;
     final total = presenter.totalChips;
     final progress = presenter.solveProgress;
+    final enableVisualEffects =
+        (ConfigUiContainer.of(context)?.isVisualEffectsEnabled ?? true) &&
+            !AppMotion.disableAnimations(context);
 
-    return Scaffold(
-      appBar: appBar,
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            const SizedBox(height: AppSpacing.xs),
-            // --- Precision Telemetry Header ---
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: StatCard(
-                          label: l10n.timeLabel,
-                          icon: Icons.timer_rounded,
-                          accentColor: uiAccent,
-                          valueChild: LiveTimerText(
-                            getElapsedMs: () => presenter.elapsedMs,
-                            isRunning: presenter.isTimerTicking,
-                            style: AppTypography.statValue(context),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: StatCard(
-                          label: l10n.movesLabel,
-                          value: presenter.steps.toString(),
-                          icon: Icons.swipe_rounded,
-                          accentColor: uiAccent,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  // --- Live Progress & PB Pace Strip ---
-                  Row(
-                    children: [
-                      Text(
-                        l10n.progressLockedLabel(matched, total),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: AppTypography.tabular,
-                              color: progress >= 0.75
-                                  ? uiAccent
-                                  : colorScheme.onSurfaceVariant,
+    final callout = presenter.lastCallout;
+    final ({String text, IconData icon, Color color})? calloutPresentation;
+    if (callout != null) {
+      calloutPresentation = switch (callout.type) {
+        BoardCalloutType.rowLocked => (
+            text: l10n.calloutRowLocked(callout.value),
+            icon: Icons.view_stream_rounded,
+            color: uiAccent,
+          ),
+        BoardCalloutType.colLocked => (
+            text: l10n.calloutColLocked(callout.value),
+            icon: Icons.view_column_rounded,
+            color: uiAccent,
+          ),
+        BoardCalloutType.chain => (
+            text: l10n.calloutChain(callout.value),
+            icon: Icons.bolt_rounded,
+            color: AppColors.accentGold,
+          ),
+        BoardCalloutType.finalStretch => (
+            text: l10n.calloutFinalStretch,
+            icon: Icons.local_fire_department_rounded,
+            color: AppColors.accentGold,
+          ),
+      };
+    } else {
+      calloutPresentation = null;
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(0.0, -0.15),
+          radius: 1.15,
+          colors: isDark
+              ? const [Color(0xFF1C1714), Color(0xFF13100E)]
+              : const [Color(0xFFFDFBF7), Color(0xFFF4EDE4)],
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: appBar,
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              const SizedBox(height: AppSpacing.xs),
+              // --- Precision Telemetry Header ---
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: StatCard(
+                            label: l10n.timeLabel,
+                            icon: Icons.timer_rounded,
+                            accentColor: uiAccent,
+                            valueChild: LiveTimerText(
+                              getElapsedMs: () => presenter.elapsedMs,
+                              isRunning: presenter.isTimerTicking,
+                              style: AppTypography.statValue(context),
                             ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: PbPaceText(
-                            personalBestMs: presenter
-                                .history.bestTime[presenter.board.size]?.time,
-                            getElapsedMs: () => presenter.elapsedMs,
-                            isRunning: presenter.isTimerTicking,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: SizedBox(
-                      height: 4.5,
-                      width: double.infinity,
-                      child: Stack(
-                        children: [
-                          Container(color: colorScheme.surfaceContainerHighest),
-                          AnimatedFractionallySizedBox(
-                            duration: AppMotion.duration(context, 220),
-                            curve: Curves.easeOutCubic,
-                            alignment: Alignment.centerLeft,
-                            widthFactor: progress.clamp(0.0, 1.0),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    effectiveTheme.matchedBottom,
-                                    effectiveTheme.matchedTop,
-                                  ],
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: StatCard(
+                            label: l10n.movesLabel,
+                            icon: Icons.swipe_rounded,
+                            accentColor: uiAccent,
+                            valueChild: RollingCounterText(
+                              value: presenter.steps,
+                              style: AppTypography.statValue(context),
+                              animate: !AppMotion.disableAnimations(context),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // --- Live Progress & PB Pace Strip ---
+                    Row(
+                      children: [
+                        Text(
+                          l10n.progressLockedLabel(matched, total),
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    fontFeatures: AppTypography.tabular,
+                                    color: progress >= 0.75
+                                        ? uiAccent
+                                        : colorScheme.onSurfaceVariant,
+                                  ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: PbPaceText(
+                              personalBestMs: presenter
+                                  .history.bestTime[presenter.board.size]?.time,
+                              getElapsedMs: () => presenter.elapsedMs,
+                              isRunning: presenter.isTimerTicking,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: SizedBox(
+                        height: 4.5,
+                        width: double.infinity,
+                        child: Stack(
+                          children: [
+                            Container(
+                                color: colorScheme.surfaceContainerHighest),
+                            AnimatedFractionallySizedBox(
+                              duration: AppMotion.duration(context, 220),
+                              curve: Curves.easeOutCubic,
+                              alignment: Alignment.centerLeft,
+                              widthFactor: progress.clamp(0.0, 1.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      effectiveTheme.matchedBottom,
+                                      effectiveTheme.matchedTop,
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
-                                borderRadius: BorderRadius.circular(4),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
-            // --- Hero Recessed Puzzle Board ---
-            Expanded(
-              child: _buildBoardArea(context, presenter, effectiveTheme, l10n),
-            ),
+              // --- Hero Recessed Puzzle Board + Floating Micro-Callout ---
+              Expanded(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    _buildBoardArea(context, presenter, effectiveTheme, l10n),
+                    Positioned(
+                      top: 6,
+                      child: BoardCalloutBanner(
+                        calloutId: callout?.id,
+                        text: calloutPresentation?.text,
+                        icon: calloutPresentation?.icon ??
+                            Icons.auto_awesome_rounded,
+                        accentColor: calloutPresentation?.color ?? uiAccent,
+                        enabled: enableVisualEffects,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
             // --- Photo Mode Quick Tools (Peek & Corner Numbers) ---
             if (isPhotoActive)
@@ -857,6 +1011,7 @@ class GameMaterialPageState extends State<GameMaterialPage> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -891,10 +1046,16 @@ class GameMaterialPageState extends State<GameMaterialPage> {
 
           return TraumaShakeHost(
             controller: _shakeController,
-            child: SizedBox(
-              width: trayOuterSize,
-              height: trayOuterSize,
-              child: Stack(
+            child: EndgameRimGlow(
+              active: presenter.isFinalStretch &&
+                  enableVisualEffects &&
+                  !AppMotion.disableAnimations(context),
+              color: effectiveTheme.sparkColor,
+              borderRadius: AppRadii.lg,
+              child: SizedBox(
+                width: trayOuterSize,
+                height: trayOuterSize,
+                child: Stack(
                 alignment: Alignment.center,
                 children: [
                   // Crafted physical recessed board tray matching the app icon.
@@ -1037,6 +1198,7 @@ class GameMaterialPageState extends State<GameMaterialPage> {
                 ],
               ),
             ),
+            ),
           );
         },
       ),
@@ -1164,7 +1326,8 @@ class _HeaderIconButton extends StatelessWidget {
 }
 
 /// Calendar action opening the daily challenge. Shows a subtle dot until
-/// today's board has been solved.
+/// today's board has been solved, or a warm flame streak badge once the player
+/// has an active multi-day streak.
 class _DailyChallengeAction extends StatelessWidget {
   final VoidCallback onStart;
 
@@ -1178,6 +1341,87 @@ class _DailyChallengeAction extends StatelessWidget {
 
     final colorScheme = Theme.of(context).colorScheme;
     final needsAttention = daily.isLoaded && !daily.isCompletedToday;
+    final showStreakChip = daily.isLoaded && daily.streak > 0;
+
+    if (showStreakChip) {
+      return Tooltip(
+        message: l10n.dailyChallengeTitle,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Material(
+                color: colorScheme.surfaceContainer,
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: daily.isCompletedToday
+                        ? AppColors.accentSuccess.withValues(alpha: 0.45)
+                        : AppColors.accentGold.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () {
+                    HapticsManager.selection(context);
+                    onStart();
+                  },
+                  child: SizedBox(
+                    height: 38,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            daily.isCompletedToday
+                                ? Icons.event_available_rounded
+                                : Icons.local_fire_department_rounded,
+                            size: 17,
+                            color: daily.isCompletedToday
+                                ? AppColors.accentSuccess
+                                : AppColors.accentGold,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${daily.streak}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: AppTypography.tabular,
+                              color: daily.isCompletedToday
+                                  ? AppColors.accentSuccess
+                                  : AppColors.accentGold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (needsAttention)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: colorScheme.error,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: colorScheme.surface,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Stack(
       clipBehavior: Clip.none,
@@ -1214,6 +1458,66 @@ class _DailyChallengeAction extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _DailyStreakCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color accent;
+
+  const _DailyStreakCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: isDark ? 0.14 : 0.09),
+        borderRadius: BorderRadius.circular(AppRadii.sm),
+        border: Border.all(
+          color: accent.withValues(alpha: isDark ? 0.28 : 0.22),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: accent),
+              const SizedBox(width: 4),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    style: AppTypography.accentLabel(context, accent),
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: AppTypography.statValue(context).copyWith(fontSize: 19),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -419,4 +419,50 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get gridDifficulty5 => 'Maître · 24 tuiles';
+
+  @override
+  String calloutRowLocked(int number) {
+    return 'LIGNE $number COMPLÈTE';
+  }
+
+  @override
+  String calloutColLocked(int number) {
+    return 'COL $number COMPLÈTE';
+  }
+
+  @override
+  String calloutChain(int count) {
+    return 'SÉRIE ×$count';
+  }
+
+  @override
+  String get calloutFinalStretch => 'DERNIÈRE LIGNE DROITE';
+
+  @override
+  String get appearanceLabel => 'Apparence';
+
+  @override
+  String get themeModeSystem => 'Système';
+
+  @override
+  String get themeModeLight => 'Clair';
+
+  @override
+  String get themeModeDark => 'Sombre';
+
+  @override
+  String get streakCurrentLabel => 'SÉRIE ACTUELLE';
+
+  @override
+  String get streakBestLabel => 'MEILLEURE SÉRIE';
+
+  @override
+  String streakDaysValue(int days) {
+    return '${days}j';
+  }
+
+  @override
+  String starsEfficiencyLabel(int stars) {
+    return '$stars / 3 étoiles';
+  }
 }

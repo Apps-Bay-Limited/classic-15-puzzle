@@ -407,4 +407,50 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get gridDifficulty5 => 'マスター · 24タイル';
+
+  @override
+  String calloutRowLocked(int number) {
+    return '第$number行クリア';
+  }
+
+  @override
+  String calloutColLocked(int number) {
+    return '第$number列クリア';
+  }
+
+  @override
+  String calloutChain(int count) {
+    return 'コンボ ×$count';
+  }
+
+  @override
+  String get calloutFinalStretch => 'ラストスパート';
+
+  @override
+  String get appearanceLabel => '外観モード';
+
+  @override
+  String get themeModeSystem => 'システム';
+
+  @override
+  String get themeModeLight => 'ライト';
+
+  @override
+  String get themeModeDark => 'ダーク';
+
+  @override
+  String get streakCurrentLabel => '現在の連続';
+
+  @override
+  String get streakBestLabel => '最高連続';
+
+  @override
+  String streakDaysValue(int days) {
+    return '$days日';
+  }
+
+  @override
+  String starsEfficiencyLabel(int stars) {
+    return '$stars / 3 つ星';
+  }
 }

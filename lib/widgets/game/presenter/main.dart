@@ -14,6 +14,21 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Brief celebratory event surfaced to the HUD as a floating micro-callout.
+enum BoardCalloutType { rowLocked, colLocked, chain, finalStretch }
+
+class BoardCallout {
+  final int id;
+  final BoardCalloutType type;
+  final int value;
+
+  const BoardCallout({
+    required this.id,
+    required this.type,
+    this.value = 0,
+  });
+}
+
 /// Metadata delivered alongside a completed [Result] so victory UI and
 /// celebrations know whether the player set a new personal record or
 /// finished today's daily challenge.
@@ -97,6 +112,15 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
   /// Incremented on every victory so the board can trigger a celebratory wave.
   int _victoryGeneration = 0;
 
+  /// Consecutive tile-lock streak within [_comboWindowMs] for ascending
+  /// pentatonic chimes and subtle chain callouts.
+  static const int _comboWindowMs = 3600;
+  int _lockCombo = 0;
+  int _lastLockAtMs = 0;
+  bool _announcedFinalStretch = false;
+  int _calloutSeq = 0;
+  BoardCallout? _lastCallout;
+
   /// Board snapshots from before each counted move, most recent last.
   ///
   /// Only moves made during an active game are pushed, so undo never rewinds
@@ -126,6 +150,18 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
   int get shuffleGeneration => _shuffleGeneration;
 
   int get victoryGeneration => _victoryGeneration;
+
+  int get lockCombo => _lockCombo;
+
+  BoardCallout? get lastCallout => _lastCallout;
+
+  /// True during the exciting endgame when 1–3 tiles remain out of place.
+  bool get isFinalStretch =>
+      _gameActive &&
+      !_isManuallyPaused &&
+      !board.isSolved() &&
+      totalChips >= 8 &&
+      (totalChips - matchedCount) <= 3;
 
   /// Number of tiles currently seated in their solved home position.
   int get matchedCount {
@@ -294,6 +330,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     _pauseStartedAt = null;
     _isManuallyPaused = false;
     _highlightedHintPoint = null;
+    _lockCombo = 0;
+    _lastLockAtMs = 0;
+    _announcedFinalStretch = false;
+    _lastCallout = null;
     _undoStack.clear();
     _hintsRemaining = hintsPerGame;
   }
@@ -307,6 +347,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       _pauseStartedAt = null;
       _isManuallyPaused = false;
       _highlightedHintPoint = null;
+      _lockCombo = 0;
+      _lastLockAtMs = 0;
+      _announcedFinalStretch = false;
+      _lastCallout = null;
       _undoStack.clear();
       _isDailyChallenge = false;
     });
@@ -400,9 +444,12 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     });
   }
 
-  /// Checks whether [nextBoard] freshly completed any full row or full column
-  /// compared to [prevBoard].
-  bool _hasNewlyCompletedLine(Board prevBoard, Board nextBoard) {
+  /// Returns the 1-based row/column number that became freshly completed on
+  /// [nextBoard], or `null` if none.
+  ({BoardCalloutType type, int index})? _findNewlyCompletedLine(
+    Board prevBoard,
+    Board nextBoard,
+  ) {
     final n = nextBoard.size;
 
     bool isRowSolved(Board b, int row) {
@@ -424,21 +471,36 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     }
 
     for (var i = 0; i < n; i++) {
-      if (isRowSolved(nextBoard, i) && !isRowSolved(prevBoard, i)) return true;
-      if (isColSolved(nextBoard, i) && !isColSolved(prevBoard, i)) return true;
+      if (isRowSolved(nextBoard, i) && !isRowSolved(prevBoard, i)) {
+        return (type: BoardCalloutType.rowLocked, index: i + 1);
+      }
+      if (isColSolved(nextBoard, i) && !isColSolved(prevBoard, i)) {
+        return (type: BoardCalloutType.colLocked, index: i + 1);
+      }
     }
-    return false;
+    return null;
   }
 
-  bool _hasNewlyLockedChip(Board prevBoard, Board nextBoard) {
+  int _countNewlyLockedChips(Board prevBoard, Board nextBoard) {
+    var count = 0;
     for (var i = 0; i < nextBoard.chips.length; i++) {
       final wasMatched =
           prevBoard.chips[i].currentPoint == prevBoard.chips[i].targetPoint;
       final isMatched =
           nextBoard.chips[i].currentPoint == nextBoard.chips[i].targetPoint;
-      if (isMatched && !wasMatched) return true;
+      if (isMatched && !wasMatched) count++;
     }
-    return false;
+    return count;
+  }
+
+  int _countMovedChips(Board prevBoard, Board nextBoard) {
+    var count = 0;
+    for (var i = 0; i < nextBoard.chips.length; i++) {
+      if (prevBoard.chips[i].currentPoint != nextBoard.chips[i].currentPoint) {
+        count++;
+      }
+    }
+    return max(1, count);
   }
 
   void tap({required Point<int> point}) {
@@ -449,24 +511,76 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
     if (prevBoard == nextBoard) return;
 
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     final soundEnabled = ConfigUiContainer.of(context)?.isSoundEnabled ?? true;
     final willSolve = _gameActive && nextBoard.isSolved();
+    final newlyCompletedLine =
+        willSolve ? null : _findNewlyCompletedLine(prevBoard, nextBoard);
+    final newlyLocked =
+        willSolve ? 0 : _countNewlyLockedChips(prevBoard, nextBoard);
+    final movedCount = _countMovedChips(prevBoard, nextBoard);
+
+    // Track lock-in combo streaks for ascending pentatonic audio & callouts.
+    if (newlyLocked > 0 && !willSolve) {
+      if (nowMs - _lastLockAtMs <= _comboWindowMs) {
+        _lockCombo += newlyLocked;
+      } else {
+        _lockCombo = newlyLocked;
+      }
+      _lastLockAtMs = nowMs;
+    } else if (nowMs - _lastLockAtMs > _comboWindowMs) {
+      _lockCombo = 0;
+    }
+
+    BoardCallout? nextCallout;
+    if (_gameActive && !willSolve) {
+      var nextMatched = 0;
+      for (final chip in nextBoard.chips) {
+        if (chip.currentPoint == chip.targetPoint) nextMatched++;
+      }
+      final enteringFinalStretch = !_announcedFinalStretch &&
+          nextBoard.chips.length >= 8 &&
+          (nextBoard.chips.length - nextMatched) <= 3;
+
+      if (newlyCompletedLine != null) {
+        nextCallout = BoardCallout(
+          id: ++_calloutSeq,
+          type: newlyCompletedLine.type,
+          value: newlyCompletedLine.index,
+        );
+      } else if (enteringFinalStretch) {
+        _announcedFinalStretch = true;
+        nextCallout = BoardCallout(
+          id: ++_calloutSeq,
+          type: BoardCalloutType.finalStretch,
+        );
+      } else if (_lockCombo >= 2 && newlyLocked > 0) {
+        nextCallout = BoardCallout(
+          id: ++_calloutSeq,
+          type: BoardCalloutType.chain,
+          value: _lockCombo,
+        );
+      }
+    }
 
     if (soundEnabled && !willSolve) {
-      if (_hasNewlyCompletedLine(prevBoard, nextBoard)) {
+      if (newlyCompletedLine != null) {
         SoundManager.playRowComplete();
-      } else if (_hasNewlyLockedChip(prevBoard, nextBoard)) {
-        SoundManager.playLock();
+      } else if (newlyLocked > 0) {
+        SoundManager.playLock(combo: _lockCombo);
       } else {
-        SoundManager.playMove();
+        SoundManager.playMove(tileCount: movedCount);
       }
     }
 
     setState(() {
       _highlightedHintPoint = null;
+      if (nextCallout != null) {
+        _lastCallout = nextCallout;
+      }
 
       if (_gameActive && !isPlaying()) {
-        time = DateTime.now().millisecondsSinceEpoch;
+        time = nowMs;
       }
 
       if (_gameActive) {
@@ -487,7 +601,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
             steps: steps,
             time: solvedTime,
             size: board.size,
-            timestamp: DateTime.now().millisecondsSinceEpoch,
+            timestamp: nowMs,
           );
 
           final metadata = SolveMetadata(

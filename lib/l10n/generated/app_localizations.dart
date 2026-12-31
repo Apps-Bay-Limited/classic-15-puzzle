@@ -807,6 +807,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Master · 24 tiles'**
   String get gridDifficulty5;
+
+  /// No description provided for @calloutRowLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'ROW {number} LOCKED'**
+  String calloutRowLocked(int number);
+
+  /// No description provided for @calloutColLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'COL {number} LOCKED'**
+  String calloutColLocked(int number);
+
+  /// No description provided for @calloutChain.
+  ///
+  /// In en, this message translates to:
+  /// **'CHAIN ×{count}'**
+  String calloutChain(int count);
+
+  /// No description provided for @calloutFinalStretch.
+  ///
+  /// In en, this message translates to:
+  /// **'FINAL STRETCH'**
+  String get calloutFinalStretch;
+
+  /// No description provided for @appearanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceLabel;
+
+  /// No description provided for @themeModeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeModeSystem;
+
+  /// No description provided for @themeModeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeModeLight;
+
+  /// No description provided for @themeModeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeModeDark;
+
+  /// No description provided for @streakCurrentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'CURRENT STREAK'**
+  String get streakCurrentLabel;
+
+  /// No description provided for @streakBestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST STREAK'**
+  String get streakBestLabel;
+
+  /// No description provided for @streakDaysValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d'**
+  String streakDaysValue(int days);
+
+  /// No description provided for @starsEfficiencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{stars} / 3 Stars'**
+  String starsEfficiencyLabel(int stars);
 }
 
 class _AppLocalizationsDelegate

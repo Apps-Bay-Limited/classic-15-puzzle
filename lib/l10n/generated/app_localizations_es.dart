@@ -420,4 +420,50 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get gridDifficulty5 => 'Maestro · 24 fichas';
+
+  @override
+  String calloutRowLocked(int number) {
+    return 'FILA $number COMPLETA';
+  }
+
+  @override
+  String calloutColLocked(int number) {
+    return 'COL $number COMPLETA';
+  }
+
+  @override
+  String calloutChain(int count) {
+    return 'RACHA ×$count';
+  }
+
+  @override
+  String get calloutFinalStretch => 'RECTA FINAL';
+
+  @override
+  String get appearanceLabel => 'Apariencia';
+
+  @override
+  String get themeModeSystem => 'Sistema';
+
+  @override
+  String get themeModeLight => 'Claro';
+
+  @override
+  String get themeModeDark => 'Oscuro';
+
+  @override
+  String get streakCurrentLabel => 'RACHA ACTUAL';
+
+  @override
+  String get streakBestLabel => 'MEJOR RACHA';
+
+  @override
+  String streakDaysValue(int days) {
+    return '${days}d';
+  }
+
+  @override
+  String starsEfficiencyLabel(int stars) {
+    return '$stars / 3 estrellas';
+  }
 }

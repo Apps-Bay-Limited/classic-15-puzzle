@@ -118,5 +118,18 @@
   "switchGridSizeTitle": "Tamaño del tablero",
   "gridDifficulty3": "Rápido · 8 fichas",
   "gridDifficulty4": "Clásico · 15 fichas",
-  "gridDifficulty5": "Maestro · 24 fichas"
+  "gridDifficulty5": "Maestro · 24 fichas",
+
+  "calloutRowLocked": "FILA {number} COMPLETA",
+  "calloutColLocked": "COL {number} COMPLETA",
+  "calloutChain": "RACHA ×{count}",
+  "calloutFinalStretch": "RECTA FINAL",
+  "appearanceLabel": "Apariencia",
+  "themeModeSystem": "Sistema",
+  "themeModeLight": "Claro",
+  "themeModeDark": "Oscuro",
+  "streakCurrentLabel": "RACHA ACTUAL",
+  "streakBestLabel": "MEJOR RACHA",
+  "streakDaysValue": "{days}d",
+  "starsEfficiencyLabel": "{stars} / 3 estrellas"
 }

@@ -118,5 +118,18 @@
   "switchGridSizeTitle": "棋盘尺寸",
   "gridDifficulty3": "轻量 · 8 格",
   "gridDifficulty4": "经典 · 15 格",
-  "gridDifficulty5": "大师 · 24 格"
+  "gridDifficulty5": "大师 · 24 格",
+
+  "calloutRowLocked": "第 {number} 行已归位",
+  "calloutColLocked": "第 {number} 列已归位",
+  "calloutChain": "连锁 ×{count}",
+  "calloutFinalStretch": "最后冲刺",
+  "appearanceLabel": "外观模式",
+  "themeModeSystem": "跟随系统",
+  "themeModeLight": "浅色",
+  "themeModeDark": "深色",
+  "streakCurrentLabel": "当前连续",
+  "streakBestLabel": "历史最佳",
+  "streakDaysValue": "{days} 天",
+  "starsEfficiencyLabel": "{stars} / 3 星评级"
 }

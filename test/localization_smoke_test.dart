@@ -122,6 +122,18 @@ void main() {
         expect(l10n.gridDifficulty3, isNotEmpty);
         expect(l10n.gridDifficulty4, isNotEmpty);
         expect(l10n.gridDifficulty5, isNotEmpty);
+        expect(l10n.calloutRowLocked(1), contains('1'));
+        expect(l10n.calloutColLocked(2), contains('2'));
+        expect(l10n.calloutChain(3), contains('3'));
+        expect(l10n.calloutFinalStretch, isNotEmpty);
+        expect(l10n.appearanceLabel, isNotEmpty);
+        expect(l10n.themeModeSystem, isNotEmpty);
+        expect(l10n.themeModeLight, isNotEmpty);
+        expect(l10n.themeModeDark, isNotEmpty);
+        expect(l10n.streakCurrentLabel, isNotEmpty);
+        expect(l10n.streakBestLabel, isNotEmpty);
+        expect(l10n.streakDaysValue(5), contains('5'));
+        expect(l10n.starsEfficiencyLabel(3), contains('3'));
       },
     );
   }

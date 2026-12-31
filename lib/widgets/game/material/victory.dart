@@ -1,4 +1,5 @@
 import 'package:classic_15_puzzle/data/result.dart';
+import 'package:classic_15_puzzle/domain/rating.dart';
 import 'package:classic_15_puzzle/l10n/generated/app_localizations.dart';
 import 'package:classic_15_puzzle/play_games.dart';
 import 'package:classic_15_puzzle/theme/app_colors.dart';
@@ -39,6 +40,7 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _iconScale;
+  late final List<Animation<double>> _starScales;
   late final Animation<double> _statsIn;
   bool _hasStartedEntranceAnimation = false;
 
@@ -47,15 +49,29 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 680),
+      duration: const Duration(milliseconds: 820),
     );
     _iconScale = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.0, 0.62, curve: Curves.elasticOut),
+      curve: const Interval(0.0, 0.48, curve: Curves.elasticOut),
     );
+    _starScales = [
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.18, 0.62, curve: Curves.elasticOut),
+      ),
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.30, 0.74, curve: Curves.elasticOut),
+      ),
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.42, 0.86, curve: Curves.elasticOut),
+      ),
+    ];
     _statsIn = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.32, 1.0, curve: Curves.easeOutCubic),
+      curve: const Interval(0.42, 1.0, curve: Curves.easeOutCubic),
     );
   }
 
@@ -93,6 +109,10 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
     final l10n = AppLocalizations.of(context)!;
     final daily = DailyChallengeContainer.of(context);
     final isNewRecord = widget.isNewBestTime || widget.isNewBestMoves;
+    final stars = PuzzleRating.starsFor(
+      size: widget.result.size,
+      steps: widget.result.steps,
+    );
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -115,18 +135,18 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
             ScaleTransition(
               scale: _iconScale,
               child: Container(
-                width: 72,
-                height: 72,
+                width: 68,
+                height: 68,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      AppColors.accentGold.withValues(
-                          alpha: isDark ? 0.28 : 0.20),
-                      colorScheme.primary.withValues(
-                          alpha: isDark ? 0.24 : 0.14),
+                      AppColors.accentGold
+                          .withValues(alpha: isDark ? 0.28 : 0.20),
+                      colorScheme.primary
+                          .withValues(alpha: isDark ? 0.24 : 0.14),
                     ],
                   ),
                   border: Border.all(
@@ -137,12 +157,52 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
                 alignment: Alignment.center,
                 child: const Icon(
                   Icons.emoji_events_rounded,
-                  size: 38,
+                  size: 36,
                   color: AppColors.accentGold,
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
+
+            // Staggered 3-Star Efficiency Rating
+            Semantics(
+              label: l10n.starsEfficiencyLabel(stars),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(3, (index) {
+                  final earned = index < stars;
+                  final isCenter = index == 1;
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      left: 4,
+                      right: 4,
+                      bottom: isCenter ? 6 : 0,
+                    ),
+                    child: ScaleTransition(
+                      scale: _starScales[index],
+                      child: Icon(
+                        earned ? Icons.star_rounded : Icons.star_outline_rounded,
+                        size: isCenter ? 34 : 26,
+                        color: earned
+                            ? AppColors.accentGold
+                            : colorScheme.outlineVariant,
+                        shadows: earned
+                            ? [
+                                Shadow(
+                                  color: AppColors.accentGold
+                                      .withValues(alpha: 0.42),
+                                  blurRadius: 10,
+                                ),
+                              ]
+                            : null,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+
             if (isNewRecord || widget.wasDailyChallenge) ...[
               Wrap(
                 spacing: 6,
@@ -175,7 +235,7 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
               textAlign: TextAlign.center,
               style: AppTypography.dialogTitle(context).copyWith(fontSize: 24),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Text(
               l10n.victoryDescription('${widget.result.size}'),
               textAlign: TextAlign.center,
@@ -273,13 +333,11 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
                   icon: const Icon(Icons.share_rounded, size: 18),
                   label: Text(l10n.shareButton),
                   onPressed: () {
+                    final starBar = '${'★' * stars}${'☆' * (3 - stars)}';
                     SharePlus.instance.share(
                       ShareParams(
-                        text: l10n.shareText(
-                          '${widget.result.size}',
-                          timeFormatted,
-                          '${widget.result.steps}',
-                        ),
+                        text:
+                            '$starBar ${l10n.shareText('${widget.result.size}', timeFormatted, '${widget.result.steps}')}',
                       ),
                     );
                   },

@@ -295,5 +295,43 @@
   "switchGridSizeTitle": "Board Size",
   "gridDifficulty3": "Quick · 8 tiles",
   "gridDifficulty4": "Classic · 15 tiles",
-  "gridDifficulty5": "Master · 24 tiles"
+  "gridDifficulty5": "Master · 24 tiles",
+
+  "calloutRowLocked": "ROW {number} LOCKED",
+  "@calloutRowLocked": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  },
+  "calloutColLocked": "COL {number} LOCKED",
+  "@calloutColLocked": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  },
+  "calloutChain": "CHAIN ×{count}",
+  "@calloutChain": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "calloutFinalStretch": "FINAL STRETCH",
+  "appearanceLabel": "Appearance",
+  "themeModeSystem": "System",
+  "themeModeLight": "Light",
+  "themeModeDark": "Dark",
+  "streakCurrentLabel": "CURRENT STREAK",
+  "streakBestLabel": "BEST STREAK",
+  "streakDaysValue": "{days}d",
+  "@streakDaysValue": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "starsEfficiencyLabel": "{stars} / 3 Stars",
+  "@starsEfficiencyLabel": {
+    "placeholders": {
+      "stars": {"type": "int"}
+    }
+  }
 }

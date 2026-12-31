@@ -118,5 +118,18 @@
   "switchGridSizeTitle": "盤面サイズ",
   "gridDifficulty3": "クイック · 8タイル",
   "gridDifficulty4": "クラシック · 15タイル",
-  "gridDifficulty5": "マスター · 24タイル"
+  "gridDifficulty5": "マスター · 24タイル",
+
+  "calloutRowLocked": "第{number}行クリア",
+  "calloutColLocked": "第{number}列クリア",
+  "calloutChain": "コンボ ×{count}",
+  "calloutFinalStretch": "ラストスパート",
+  "appearanceLabel": "外観モード",
+  "themeModeSystem": "システム",
+  "themeModeLight": "ライト",
+  "themeModeDark": "ダーク",
+  "streakCurrentLabel": "現在の連続",
+  "streakBestLabel": "最高連続",
+  "streakDaysValue": "{days}日",
+  "starsEfficiencyLabel": "{stars} / 3 つ星"
 }
