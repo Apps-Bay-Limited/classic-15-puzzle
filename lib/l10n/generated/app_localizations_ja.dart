@@ -343,4 +343,68 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get advertisementLabel => '広告';
+
+  @override
+  String get hapticFeedbackLabel => '触覚フィードバック';
+
+  @override
+  String get hapticFeedbackSubtitle => 'スライドや揃った時の繊細な振動';
+
+  @override
+  String get visualEffectsLabel => 'ビジュアルエフェクト';
+
+  @override
+  String get visualEffectsSubtitle => '光彩・振動・クリア演出';
+
+  @override
+  String get gameplaySectionHeader => 'ゲームプレイ＆操作感';
+
+  @override
+  String get accountSectionHeader => 'ストアとプライバシー';
+
+  @override
+  String progressLockedLabel(int matched, int total) {
+    return '$matched/$total 揃い';
+  }
+
+  @override
+  String get playAgainButton => 'もう一度遊ぶ';
+
+  @override
+  String get newRecordBadge => '新記録';
+
+  @override
+  String get speedTpsLabel => 'スピード';
+
+  @override
+  String tpsValue(String rate) {
+    return '$rate/秒';
+  }
+
+  @override
+  String get gamesSolvedLabel => 'クリア数';
+
+  @override
+  String get avgTimeLabel => '平均タイム';
+
+  @override
+  String get dailyBadgeLabel => 'デイリー';
+
+  @override
+  String get peekPhotoTooltip => '長押しで元画像を見る';
+
+  @override
+  String get showNumbersTooltip => '数字ラベルを切替';
+
+  @override
+  String get switchGridSizeTitle => '盤面サイズ';
+
+  @override
+  String get gridDifficulty3 => 'クイック · 8タイル';
+
+  @override
+  String get gridDifficulty4 => 'クラシック · 15タイル';
+
+  @override
+  String get gridDifficulty5 => 'マスター · 24タイル';
 }

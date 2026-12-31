@@ -47,25 +47,40 @@ class AccentStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: accentColor.withValues(alpha: 0.1),
+        color: accentColor.withValues(alpha: isDark ? 0.14 : 0.09),
         borderRadius: BorderRadius.circular(AppRadii.sm),
-        border: Border.all(color: accentColor.withValues(alpha: 0.2)),
+        border: Border.all(
+          color: accentColor.withValues(alpha: isDark ? 0.28 : 0.22),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: accentColor, size: 20),
-          const SizedBox(height: AppSpacing.xs),
-          Text(label, style: AppTypography.accentLabel(context, accentColor)),
+          Row(
+            children: [
+              Icon(icon, color: accentColor, size: 16),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTypography.accentLabel(context, accentColor),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: AppTypography.statValue(context).copyWith(fontSize: 16),
+              style: AppTypography.statValue(context).copyWith(fontSize: 18),
             ),
           ),
         ],

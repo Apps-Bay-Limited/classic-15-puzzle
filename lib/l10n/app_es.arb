@@ -97,5 +97,26 @@
   "rankingsButton": "CLASIFICACIÓN",
   "victoryTitle": "¡Magnífico!",
   "victoryDescription": "Completaste el rompecabezas {size}x{size} en un tiempo récord.",
-  "advertisementLabel": "PUBLICIDAD"
+  "advertisementLabel": "PUBLICIDAD",
+
+  "hapticFeedbackLabel": "Vibración háptica",
+  "hapticFeedbackSubtitle": "Toques táctiles al deslizar y encajar",
+  "visualEffectsLabel": "Efectos visuales",
+  "visualEffectsSubtitle": "Chispas, impacto y confeti de victoria",
+  "gameplaySectionHeader": "JUEGO Y SENSACIONES",
+  "accountSectionHeader": "TIENDA Y PRIVACIDAD",
+  "progressLockedLabel": "{matched}/{total} en su sitio",
+  "playAgainButton": "JUGAR DE NUEVO",
+  "newRecordBadge": "NUEVO RÉCORD",
+  "speedTpsLabel": "VELOCIDAD",
+  "tpsValue": "{rate}/s",
+  "gamesSolvedLabel": "RESUELTOS",
+  "avgTimeLabel": "TIEMPO MEDIO",
+  "dailyBadgeLabel": "DIARIO",
+  "peekPhotoTooltip": "Mantén para ver la foto",
+  "showNumbersTooltip": "Mostrar/ocultar números",
+  "switchGridSizeTitle": "Tamaño del tablero",
+  "gridDifficulty3": "Rápido · 8 fichas",
+  "gridDifficulty4": "Clásico · 15 fichas",
+  "gridDifficulty5": "Maestro · 24 fichas"
 }

@@ -340,6 +340,70 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get advertisementLabel => '广告';
+
+  @override
+  String get hapticFeedbackLabel => '触感反馈';
+
+  @override
+  String get hapticFeedbackSubtitle => '滑动与方块归位时的细腻震动';
+
+  @override
+  String get visualEffectsLabel => '视觉特效';
+
+  @override
+  String get visualEffectsSubtitle => '归位闪光、棋盘微震与胜利彩带';
+
+  @override
+  String get gameplaySectionHeader => '玩法与手感';
+
+  @override
+  String get accountSectionHeader => '商店与隐私';
+
+  @override
+  String progressLockedLabel(int matched, int total) {
+    return '已归位 $matched/$total';
+  }
+
+  @override
+  String get playAgainButton => '再来一局';
+
+  @override
+  String get newRecordBadge => '新纪录';
+
+  @override
+  String get speedTpsLabel => '手速';
+
+  @override
+  String tpsValue(String rate) {
+    return '$rate/秒';
+  }
+
+  @override
+  String get gamesSolvedLabel => '已完成';
+
+  @override
+  String get avgTimeLabel => '平均用时';
+
+  @override
+  String get dailyBadgeLabel => '每日';
+
+  @override
+  String get peekPhotoTooltip => '长按预览原图';
+
+  @override
+  String get showNumbersTooltip => '切换数字角标';
+
+  @override
+  String get switchGridSizeTitle => '棋盘尺寸';
+
+  @override
+  String get gridDifficulty3 => '轻量 · 8 格';
+
+  @override
+  String get gridDifficulty4 => '经典 · 15 格';
+
+  @override
+  String get gridDifficulty5 => '大师 · 24 格';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -678,4 +742,68 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get advertisementLabel => '廣告';
+
+  @override
+  String get hapticFeedbackLabel => '觸覺回饋';
+
+  @override
+  String get hapticFeedbackSubtitle => '滑動與方塊歸位時的細膩震動';
+
+  @override
+  String get visualEffectsLabel => '視覺特效';
+
+  @override
+  String get visualEffectsSubtitle => '歸位閃光、棋盤微震與勝利彩帶';
+
+  @override
+  String get gameplaySectionHeader => '玩法與手感';
+
+  @override
+  String get accountSectionHeader => '商店與隱私';
+
+  @override
+  String progressLockedLabel(int matched, int total) {
+    return '已歸位 $matched/$total';
+  }
+
+  @override
+  String get playAgainButton => '再來一局';
+
+  @override
+  String get newRecordBadge => '新紀錄';
+
+  @override
+  String get speedTpsLabel => '手速';
+
+  @override
+  String tpsValue(String rate) {
+    return '$rate/秒';
+  }
+
+  @override
+  String get gamesSolvedLabel => '已完成';
+
+  @override
+  String get avgTimeLabel => '平均用時';
+
+  @override
+  String get dailyBadgeLabel => '每日';
+
+  @override
+  String get peekPhotoTooltip => '長按預覽原圖';
+
+  @override
+  String get showNumbersTooltip => '切換數字角標';
+
+  @override
+  String get switchGridSizeTitle => '棋盤尺寸';
+
+  @override
+  String get gridDifficulty3 => '輕量 · 8 格';
+
+  @override
+  String get gridDifficulty4 => '經典 · 15 格';
+
+  @override
+  String get gridDifficulty5 => '大師 · 24 格';
 }

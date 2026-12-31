@@ -355,4 +355,68 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get advertisementLabel => 'PUBLICITÉ';
+
+  @override
+  String get hapticFeedbackLabel => 'Retour haptique';
+
+  @override
+  String get hapticFeedbackSubtitle => 'Vibrations tactiles au glissement';
+
+  @override
+  String get visualEffectsLabel => 'Effets visuels';
+
+  @override
+  String get visualEffectsSubtitle => 'Éclats, micro-vibrations et confettis';
+
+  @override
+  String get gameplaySectionHeader => 'JEU ET SENSATIONS';
+
+  @override
+  String get accountSectionHeader => 'BOUTIQUE ET CONFIDENTIALITÉ';
+
+  @override
+  String progressLockedLabel(int matched, int total) {
+    return '$matched/$total placées';
+  }
+
+  @override
+  String get playAgainButton => 'REJOUER';
+
+  @override
+  String get newRecordBadge => 'NOUVEAU RECORD';
+
+  @override
+  String get speedTpsLabel => 'VITESSE';
+
+  @override
+  String tpsValue(String rate) {
+    return '$rate/s';
+  }
+
+  @override
+  String get gamesSolvedLabel => 'RÉSOLUS';
+
+  @override
+  String get avgTimeLabel => 'TEMPS MOYEN';
+
+  @override
+  String get dailyBadgeLabel => 'DU JOUR';
+
+  @override
+  String get peekPhotoTooltip => 'Maintenir pour voir l\'image';
+
+  @override
+  String get showNumbersTooltip => 'Afficher/masquer les numéros';
+
+  @override
+  String get switchGridSizeTitle => 'Taille de la grille';
+
+  @override
+  String get gridDifficulty3 => 'Rapide · 8 tuiles';
+
+  @override
+  String get gridDifficulty4 => 'Classique · 15 tuiles';
+
+  @override
+  String get gridDifficulty5 => 'Maître · 24 tuiles';
 }

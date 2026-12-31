@@ -687,6 +687,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ADVERTISEMENT'**
   String get advertisementLabel;
+
+  /// No description provided for @hapticFeedbackLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get hapticFeedbackLabel;
+
+  /// No description provided for @hapticFeedbackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tactile taps on slides and tile locks'**
+  String get hapticFeedbackSubtitle;
+
+  /// No description provided for @visualEffectsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual effects'**
+  String get visualEffectsLabel;
+
+  /// No description provided for @visualEffectsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sparkles, board impact, and celebrations'**
+  String get visualEffectsSubtitle;
+
+  /// No description provided for @gameplaySectionHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'GAMEPLAY & FEEL'**
+  String get gameplaySectionHeader;
+
+  /// No description provided for @accountSectionHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'STORE & PRIVACY'**
+  String get accountSectionHeader;
+
+  /// No description provided for @progressLockedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{matched}/{total} in place'**
+  String progressLockedLabel(int matched, int total);
+
+  /// No description provided for @playAgainButton.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAY AGAIN'**
+  String get playAgainButton;
+
+  /// No description provided for @newRecordBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW RECORD'**
+  String get newRecordBadge;
+
+  /// No description provided for @speedTpsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SPEED'**
+  String get speedTpsLabel;
+
+  /// No description provided for @tpsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate}/s'**
+  String tpsValue(String rate);
+
+  /// No description provided for @gamesSolvedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SOLVED'**
+  String get gamesSolvedLabel;
+
+  /// No description provided for @avgTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'AVG TIME'**
+  String get avgTimeLabel;
+
+  /// No description provided for @dailyBadgeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'DAILY'**
+  String get dailyBadgeLabel;
+
+  /// No description provided for @peekPhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to peek photo'**
+  String get peekPhotoTooltip;
+
+  /// No description provided for @showNumbersTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle corner numbers'**
+  String get showNumbersTooltip;
+
+  /// No description provided for @switchGridSizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Board Size'**
+  String get switchGridSizeTitle;
+
+  /// No description provided for @gridDifficulty3.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick · 8 tiles'**
+  String get gridDifficulty3;
+
+  /// No description provided for @gridDifficulty4.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic · 15 tiles'**
+  String get gridDifficulty4;
+
+  /// No description provided for @gridDifficulty5.
+  ///
+  /// In en, this message translates to:
+  /// **'Master · 24 tiles'**
+  String get gridDifficulty5;
 }
 
 class _AppLocalizationsDelegate

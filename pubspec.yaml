@@ -7,7 +7,7 @@ description: A new Flutter application.
 # Both the version and the builder number may be overridden in flutter
 # build by specifying --build-name and --build-number, respectively.
 # Read more about versioning at semver.org.
-version: 1.2.0+15
+version: 1.2.0+17
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -32,6 +32,9 @@ dependencies:
   in_app_review: ^2.0.9
   google_mobile_ads: ^9.0.0
   in_app_purchase: ^3.2.0
+  # Direct dep so we can finish unfinished StoreKit 2 transactions (blocks
+  # repurchase with storekit_duplicate_product_object until finished).
+  in_app_purchase_storekit: ^0.4.10
   image_picker: ^1.1.2
   path_provider: ^2.1.4
   audioplayers: ^6.1.0
@@ -43,10 +46,13 @@ dev_dependencies:
   flutter_native_splash: ^2.4.0
   flutter_launcher_icons: ^0.14.4
 
-flutter_icons:
+flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
+  remove_alpha_ios: true
   image_path: "assets/app_icon.png"
+  adaptive_icon_background: "#352922"
+  adaptive_icon_foreground: "assets/app_icon.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://www.dartlang.org/tools/pub/pubspec
@@ -62,6 +68,11 @@ flutter:
 
   assets:
     - assets/sounds/move.wav
+    - assets/sounds/lock.wav
+    - assets/sounds/row_complete.wav
+    - assets/sounds/bump.wav
+    - assets/sounds/undo.wav
+    - assets/sounds/shuffle.wav
     - assets/sounds/victory.wav
 
   # To add assets to your application, add an assets section, like this:

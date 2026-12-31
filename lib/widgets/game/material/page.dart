@@ -4,22 +4,26 @@ import 'dart:ui' as ui;
 
 import 'package:classic_15_puzzle/config/ui.dart';
 import 'package:classic_15_puzzle/l10n/generated/app_localizations.dart';
+import 'package:classic_15_puzzle/theme/app_colors.dart';
+import 'package:classic_15_puzzle/theme/app_motion.dart';
 import 'package:classic_15_puzzle/theme/app_radii.dart';
 import 'package:classic_15_puzzle/theme/app_spacing.dart';
 import 'package:classic_15_puzzle/theme/app_typography.dart';
 import 'package:classic_15_puzzle/theme/tile_theme.dart';
-import 'package:classic_15_puzzle/widgets/game/material/sheets.dart';
 import 'package:classic_15_puzzle/widgets/game/board.dart';
-import 'package:classic_15_puzzle/widgets/shared/ad_banner_slot.dart';
+import 'package:classic_15_puzzle/widgets/game/game_feel.dart';
+import 'package:classic_15_puzzle/widgets/game/hall_of_fame.dart';
+import 'package:classic_15_puzzle/widgets/game/material/sheets.dart';
+import 'package:classic_15_puzzle/widgets/game/presenter/main.dart';
+import 'package:classic_15_puzzle/widgets/onboarding/tutorial_dialog.dart';
 import 'package:classic_15_puzzle/widgets/shared/action_button.dart';
+import 'package:classic_15_puzzle/widgets/shared/ad_banner_slot.dart';
 import 'package:classic_15_puzzle/widgets/shared/live_timer_text.dart';
 import 'package:classic_15_puzzle/widgets/shared/pb_pace_text.dart';
 import 'package:classic_15_puzzle/widgets/shared/stat_card.dart';
-import 'package:classic_15_puzzle/widgets/game/hall_of_fame.dart';
-import 'package:classic_15_puzzle/widgets/game/presenter/main.dart';
 import 'package:classic_15_puzzle/widgets/util/ads_manager.dart';
 import 'package:classic_15_puzzle/widgets/util/daily_challenge_container.dart';
-import 'package:classic_15_puzzle/widgets/onboarding/tutorial_dialog.dart';
+import 'package:classic_15_puzzle/widgets/util/haptics_manager.dart';
 import 'package:classic_15_puzzle/widgets/util/photo_theme_manager.dart';
 import 'package:classic_15_puzzle/widgets/util/purchase_container.dart';
 import 'package:classic_15_puzzle/widgets/util/purchase_service.dart';
@@ -37,6 +41,8 @@ class GameMaterialPage extends StatefulWidget {
 
 class GameMaterialPageState extends State<GameMaterialPage> {
   final FocusNode _boardFocus = FocusNode();
+  final TraumaShakeController _shakeController = TraumaShakeController();
+
   BannerAd? _ad;
   bool _isAdLoaded = false;
   bool _adLoadFailed = false;
@@ -51,6 +57,8 @@ class GameMaterialPageState extends State<GameMaterialPage> {
 
   ui.Image? _photoImage;
   String? _decodedPhotoFilename;
+  bool _isPeekingPhoto = false;
+  bool _showPhotoNumbers = true;
 
   /// Rewarded ad backing the "out of hints" refill. Separate from the one
   /// [ThemeUnlockContainer] owns — both are opt-in, so both are offered
@@ -86,6 +94,10 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     final isThemeUnlocked = themeUnlock?.isUnlocked ?? false;
     final wantsPhoto = isThemeUnlocked && (config?.isPhotoModeEnabled ?? false);
     _ensurePhotoDecoded(wantsPhoto ? config?.photoFilename : null);
+
+    final allowEffects = (config?.isVisualEffectsEnabled ?? true) &&
+        !AppMotion.disableAnimations(context);
+    _shakeController.strength = allowEffects ? 1.0 : 0.0;
   }
 
   /// Decodes the saved photo-mode image once per distinct filename, so it
@@ -97,6 +109,7 @@ class GameMaterialPageState extends State<GameMaterialPage> {
         setState(() {
           _photoImage = null;
           _decodedPhotoFilename = null;
+          _isPeekingPhoto = false;
         });
       }
       return;
@@ -144,6 +157,8 @@ class GameMaterialPageState extends State<GameMaterialPage> {
       case PurchaseFeedback.purchasePending:
         return l10n.purchasePendingMessage;
       case PurchaseFeedback.purchaseCancelled:
+        // Kept for compatibility; buy cancels are intentionally quiet so
+        // App Review does not see a failure-style snackbar on sheet dismiss.
         return l10n.purchaseCancelledMessage;
       case PurchaseFeedback.purchaseFailed:
         return l10n.purchaseFailedMessage;
@@ -177,6 +192,69 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     }
   }
 
+  Future<void> _showQuickGridSizePicker(
+      GamePresenterWidgetState presenter) async {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final currentSize = presenter.board.size;
+
+    HapticsManager.selection(context);
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: colorScheme.surfaceContainer,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.lg)),
+      ),
+      builder: (sheetContext) {
+        final items = [
+          (3, l10n.gridSizeLabel('3'), l10n.gridDifficulty3),
+          (4, l10n.gridSizeLabel('4'), l10n.gridDifficulty4),
+          (5, l10n.gridSizeLabel('5'), l10n.gridDifficulty5),
+        ];
+
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.switchGridSizeTitle,
+                  style: AppTypography.dialogTitle(sheetContext),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                for (final (size, title, subtitle) in items) ...[
+                  _GridOptionTile(
+                    size: size,
+                    title: title,
+                    subtitle: subtitle,
+                    isSelected: !presenter.isDailyChallenge && size == currentSize,
+                    onTap: () => Navigator.of(sheetContext).pop(size),
+                  ),
+                  if (size != 5) const SizedBox(height: AppSpacing.xs),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selected == null || !mounted) return;
+    if (selected == presenter.board.size && !presenter.isDailyChallenge) return;
+    HapticsManager.medium(context);
+    presenter.resize(selected);
+    presenter.play();
+  }
+
   /// Confirms before starting today's challenge, since doing so replaces any
   /// game currently in progress.
   Future<void> _startDailyChallenge(
@@ -188,25 +266,65 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.dailyChallengeTitle),
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AppColors.accentGold.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.local_fire_department_rounded,
+                size: 20,
+                color: AppColors.accentGold,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                l10n.dailyChallengeTitle,
+                style: AppTypography.dialogTitle(context),
+              ),
+            ),
+          ],
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(l10n.dailyChallengeDescription(dailyChallengeBoardSize)),
             const SizedBox(height: AppSpacing.md),
-            if (daily.isCompletedToday)
-              Text(
-                l10n.dailyChallengeDoneToday,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(AppRadii.sm),
               ),
-            Text(
-              l10n.dailyStreakLabel(daily.streak, daily.bestStreak),
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (daily.isCompletedToday) ...[
+                    Text(
+                      l10n.dailyChallengeDoneToday,
+                      style: const TextStyle(
+                        color: AppColors.accentSuccess,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
+                  Text(
+                    l10n.dailyStreakLabel(daily.streak, daily.bestStreak),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -230,7 +348,7 @@ class GameMaterialPageState extends State<GameMaterialPage> {
 
     if (confirmed != true || !mounted) return;
 
-    HapticFeedback.mediumImpact();
+    HapticsManager.medium(context);
     presenter.playDaily(
       seed: daily.todaySeed,
       size: dailyChallengeBoardSize,
@@ -253,7 +371,8 @@ class GameMaterialPageState extends State<GameMaterialPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.outOfHintsTitle),
-        content: Text(l10n.outOfHintsMessage(GamePresenterWidgetState.hintsPerGame)),
+        content:
+            Text(l10n.outOfHintsMessage(GamePresenterWidgetState.hintsPerGame)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -332,8 +451,6 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     WidgetsBinding.instance.addObserver(reactor);
   }
 
-  /// Disposes already-loaded ads immediately, e.g. when the entitlement
-  /// activates mid-session (fresh purchase or store reconciliation).
   void _disposeAds() {
     if (_appLifecycleReactor != null) {
       WidgetsBinding.instance.removeObserver(_appLifecycleReactor!);
@@ -365,14 +482,32 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     _ad?.dispose();
     _photoImage?.dispose();
     _boardFocus.dispose();
+    _shakeController.dispose();
     super.dispose();
+  }
+
+  TileTheme _effectiveTileTheme(BuildContext context) {
+    final config = ConfigUiContainer.of(context);
+    final isThemeUnlocked =
+        ThemeUnlockContainer.of(context)?.isUnlocked ?? false;
+    return isThemeUnlocked
+        ? TileTheme.byId(config?.selectedTileThemeId ?? TileThemeId.classic)
+        : TileTheme.classic;
+  }
+
+  bool _isPhotoActive(BuildContext context) {
+    final config = ConfigUiContainer.of(context);
+    final isThemeUnlocked =
+        ThemeUnlockContainer.of(context)?.isUnlocked ?? false;
+    return isThemeUnlocked &&
+        (config?.isPhotoModeEnabled ?? false) &&
+        _photoImage != null;
   }
 
   @override
   Widget build(BuildContext context) {
     final presenter = GamePresenterWidget.of(context);
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-    final boardWidget = _buildBoard(context);
 
     if (_firstTime) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -381,13 +516,17 @@ class GameMaterialPageState extends State<GameMaterialPage> {
       _firstTime = false;
     }
 
-    return _buildScaffold(context, presenter, isIOS, boardWidget);
+    return _buildScaffold(context, presenter, isIOS);
   }
 
   /// Shows the first-run tutorial once (persisted, not per-instance), then
   /// falls into the existing delayed auto-play behavior either way.
   Future<void> _handleFirstFrame(GamePresenterWidgetState presenter) async {
     final config = ConfigUiContainer.of(context);
+    if (config != null) {
+      await config.loaded;
+    }
+    if (!mounted) return;
     if (config != null && !config.hasSeenTutorial) {
       await showDialog<void>(
         context: context,
@@ -399,9 +538,9 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     }
 
     if (!mounted) return;
-    await Future<void>.delayed(const Duration(seconds: 1));
+    await Future<void>.delayed(const Duration(milliseconds: 700));
     if (mounted) {
-      presenter.play();
+      presenter.play(playSound: false);
     }
   }
 
@@ -409,90 +548,106 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     BuildContext context,
     GamePresenterWidgetState presenter,
     bool isIOS,
-    Widget boardWidget,
   ) {
     final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveTheme = _effectiveTileTheme(context);
+    final uiAccent = isDark ? effectiveTheme.sparkColor : effectiveTheme.color;
+    final isPhotoActive = _isPhotoActive(context);
+
     final appBar = AppBar(
-      title:
-          Text(l10n.gameAppBarTitle, style: AppTypography.appBarTitle(context)),
+      titleSpacing: AppSpacing.lg,
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              l10n.gameAppBarTitle,
+              style: AppTypography.appBarTitle(context),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          _BoardModePill(
+            gridSize: presenter.board.size,
+            isDaily: presenter.isDailyChallenge,
+            accentColor: uiAccent,
+            onTap: () => _showQuickGridSizePicker(presenter),
+          ),
+        ],
+      ),
       elevation: 0,
-      centerTitle: isIOS,
-      backgroundColor:
-          isIOS ? Colors.transparent : Theme.of(context).colorScheme.surface,
-      // Set explicitly rather than relying on AppBar's automatic derivation
-      // from backgroundColor — that derivation doesn't handle a transparent
-      // (iOS) background well and was leaving stale/incorrect status bar
-      // icon colors after a theme switch.
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      backgroundColor: Colors.transparent,
       systemOverlayStyle:
           isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      flexibleSpace: isIOS
-          ? ClipRect(
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                child: Container(color: Colors.transparent),
-              ),
-            )
-          : null,
       actions: [
         _DailyChallengeAction(
           onStart: () => _startDailyChallenge(presenter),
         ),
-        Tooltip(
-          message: l10n.hallOfFameTitle,
-          child: IconButton(
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) =>
-                    HallOfFameDialog(history: presenter.history),
-              );
-            },
-            icon: const Icon(Icons.emoji_events_rounded),
-            color: Theme.of(context).colorScheme.tertiary,
-          ),
+        _HeaderIconButton(
+          tooltip: l10n.hallOfFameTitle,
+          icon: Icons.emoji_events_rounded,
+          iconColor: AppColors.accentGold,
+          onPressed: () {
+            HapticsManager.selection(context);
+            showDialog<void>(
+              context: context,
+              builder: (context) => HallOfFameDialog(
+                history: presenter.history,
+                initialSize: presenter.board.size,
+              ),
+            );
+          },
         ),
-        Tooltip(
-          message: l10n.settingsTitle,
-          child: IconButton(
-            onPressed: () {
-              HapticFeedback.selectionClick();
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (BuildContext context) => SettingsPage(
-                    currentGridSize: presenter.board.size,
-                    onGridSizeSelected: (size) {
-                      presenter.resize(size);
-                      presenter.play();
-                    },
-                  ),
+        _HeaderIconButton(
+          tooltip: l10n.settingsTitle,
+          icon: Icons.tune_rounded,
+          onPressed: () {
+            HapticsManager.selection(context);
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => SettingsPage(
+                  currentGridSize: presenter.board.size,
+                  onGridSizeSelected: (size) {
+                    presenter.resize(size);
+                    presenter.play();
+                  },
                 ),
-              );
-            },
-            icon: const Icon(Icons.tune_rounded),
-          ),
+              ),
+            );
+          },
         ),
+        const SizedBox(width: AppSpacing.sm),
       ],
     );
 
+    final matched = presenter.matchedCount;
+    final total = presenter.totalChips;
+    final progress = presenter.solveProgress;
+
     return Scaffold(
-      extendBodyBehindAppBar: isIOS,
       appBar: appBar,
       body: SafeArea(
+        top: false,
         child: Column(
-          children: <Widget>[
-            const SizedBox(height: AppSpacing.md),
+          children: [
+            const SizedBox(height: AppSpacing.xs),
+            // --- Precision Telemetry Header ---
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
-                    children: <Widget>[
+                    children: [
                       Expanded(
                         child: StatCard(
                           label: l10n.timeLabel,
                           icon: Icons.timer_rounded,
+                          accentColor: uiAccent,
                           valueChild: LiveTimerText(
                             getElapsedMs: () => presenter.elapsedMs,
                             isRunning: presenter.isTimerTicking,
@@ -500,138 +655,199 @@ class GameMaterialPageState extends State<GameMaterialPage> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
+                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: StatCard(
                           label: l10n.movesLabel,
                           value: presenter.steps.toString(),
-                          icon: Icons.numbers_rounded,
+                          icon: Icons.swipe_rounded,
+                          accentColor: uiAccent,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  PbPaceText(
-                    personalBestMs:
-                        presenter.history.bestTime[presenter.board.size]?.time,
-                    getElapsedMs: () => presenter.elapsedMs,
-                    isRunning: presenter.isTimerTicking,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: 10),
+                  // --- Live Progress & PB Pace Strip ---
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      // Hints rely on an A* solve from the current board;
-                      // on 4x4/5x5 the state space is large enough that
-                      // hints aren't offered at all.
-                      if (presenter.board.size == 3) ...[
-                        GameActionButton(
-                          icon: Icons.lightbulb_outline_rounded,
-                          tooltip: presenter.hintsRemaining > 0
-                              ? l10n.hintTooltip
-                              : l10n.outOfHintsTitle,
-                          isLoading: presenter.isSolving,
-                          badge: '${presenter.hintsRemaining}',
-                          isBadgeDepleted: presenter.hintsRemaining == 0,
-                          onPressed: !presenter.isGameActive ||
-                                  presenter.isManuallyPaused
-                              ? null
-                              : () {
-                                  HapticFeedback.lightImpact();
-                                  if (presenter.canUseHint) {
-                                    presenter.hint();
-                                  } else if (presenter.hintsRemaining == 0) {
-                                    _promptHintRefill(presenter);
-                                  }
-                                },
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                      ],
-                      GameActionButton(
-                        icon: Icons.undo_rounded,
-                        tooltip: l10n.undoTooltip,
-                        onPressed: presenter.canUndo
-                            ? () {
-                                HapticFeedback.lightImpact();
-                                presenter.undo();
-                              }
-                            : null,
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      GameActionButton(
-                        icon: presenter.isManuallyPaused
-                            ? Icons.play_arrow_rounded
-                            : Icons.pause_rounded,
-                        tooltip: presenter.isManuallyPaused
-                            ? l10n.resumeTooltip
-                            : l10n.pauseTooltip,
-                        onPressed: presenter.isGameActive
-                            ? () {
-                                HapticFeedback.selectionClick();
-                                presenter.togglePause();
-                              }
-                            : null,
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      GameActionButton(
-                        icon: Icons.refresh_rounded,
-                        tooltip: l10n.newGameTooltip,
-                        onPressed: presenter.isManuallyPaused
-                            ? null
-                            : () {
-                                HapticFeedback.mediumImpact();
-                                presenter.play();
-                              },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Expanded(
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  boardWidget,
-                  if (presenter.isManuallyPaused)
-                    Positioned.fill(
-                      child: GestureDetector(
-                        onTap: presenter.togglePause,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(AppRadii.lg),
-                          child: BackdropFilter(
-                            filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                            child: Container(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .surface
-                                  .withValues(alpha: 0.5),
-                              alignment: Alignment.center,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.pause_circle_filled_rounded,
-                                    size: 64,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                  ),
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Text(
-                                    l10n.pausedTapToResumeLabel,
-                                    style: AppTypography.dialogTitle(context),
-                                  ),
-                                ],
-                              ),
+                    children: [
+                      Text(
+                        l10n.progressLockedLabel(matched, total),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: AppTypography.tabular,
+                              color: progress >= 0.75
+                                  ? uiAccent
+                                  : colorScheme.onSurfaceVariant,
                             ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: PbPaceText(
+                            personalBestMs: presenter
+                                .history.bestTime[presenter.board.size]?.time,
+                            getElapsedMs: () => presenter.elapsedMs,
+                            isRunning: presenter.isTimerTicking,
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: SizedBox(
+                      height: 4.5,
+                      width: double.infinity,
+                      child: Stack(
+                        children: [
+                          Container(color: colorScheme.surfaceContainerHighest),
+                          AnimatedFractionallySizedBox(
+                            duration: AppMotion.duration(context, 220),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.centerLeft,
+                            widthFactor: progress.clamp(0.0, 1.0),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    effectiveTheme.matchedBottom,
+                                    effectiveTheme.matchedTop,
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                  ),
                 ],
               ),
             ),
+
+            // --- Hero Recessed Puzzle Board ---
+            Expanded(
+              child: _buildBoardArea(context, presenter, effectiveTheme, l10n),
+            ),
+
+            // --- Photo Mode Quick Tools (Peek & Corner Numbers) ---
+            if (isPhotoActive)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _PhotoToolChip(
+                      icon: Icons.visibility_rounded,
+                      label: l10n.peekPhotoTooltip,
+                      isActive: _isPeekingPhoto,
+                      accentColor: effectiveTheme.color,
+                      onHoldStart: () {
+                        HapticsManager.selection(context);
+                        setState(() => _isPeekingPhoto = true);
+                      },
+                      onHoldEnd: () {
+                        setState(() => _isPeekingPhoto = false);
+                      },
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    _PhotoToolChip(
+                      icon: Icons.pin_rounded,
+                      label: l10n.showNumbersTooltip,
+                      isActive: _showPhotoNumbers,
+                      accentColor: effectiveTheme.color,
+                      onTap: () {
+                        HapticsManager.selection(context);
+                        setState(() => _showPhotoNumbers = !_showPhotoNumbers);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+            // --- Ergonomic Bottom Action Dock ---
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xs,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  GameActionButton(
+                    icon: Icons.lightbulb_outline_rounded,
+                    label: l10n.hintTooltip,
+                    tooltip: presenter.hintsRemaining > 0
+                        ? l10n.hintTooltip
+                        : l10n.outOfHintsTitle,
+                    isLoading: presenter.isSolving,
+                    activeColor: uiAccent,
+                    badge: '${presenter.hintsRemaining}',
+                    isBadgeDepleted: presenter.hintsRemaining == 0,
+                    onPressed:
+                        !presenter.isGameActive || presenter.isManuallyPaused
+                            ? null
+                            : () {
+                                HapticsManager.light(context);
+                                if (presenter.canUseHint) {
+                                  presenter.hint();
+                                } else if (presenter.hintsRemaining == 0) {
+                                  _promptHintRefill(presenter);
+                                }
+                              },
+                  ),
+                  GameActionButton(
+                    icon: Icons.undo_rounded,
+                    label: l10n.undoTooltip,
+                    tooltip: l10n.undoTooltip,
+                    activeColor: uiAccent,
+                    onPressed: presenter.canUndo
+                        ? () {
+                            HapticsManager.light(context);
+                            presenter.undo();
+                          }
+                        : null,
+                  ),
+                  GameActionButton(
+                    icon: presenter.isManuallyPaused
+                        ? Icons.play_arrow_rounded
+                        : Icons.pause_rounded,
+                    label: presenter.isManuallyPaused
+                        ? l10n.resumeTooltip
+                        : l10n.pauseTooltip,
+                    tooltip: presenter.isManuallyPaused
+                        ? l10n.resumeTooltip
+                        : l10n.pauseTooltip,
+                    isActive: presenter.isManuallyPaused,
+                    activeColor: uiAccent,
+                    onPressed: presenter.isGameActive
+                        ? () {
+                            HapticsManager.selection(context);
+                            presenter.togglePause();
+                          }
+                        : null,
+                  ),
+                  GameActionButton(
+                    icon: Icons.refresh_rounded,
+                    label: l10n.newGameTooltip,
+                    tooltip: l10n.newGameTooltip,
+                    activeColor: uiAccent,
+                    onPressed: presenter.isManuallyPaused
+                        ? null
+                        : () {
+                            HapticsManager.medium(context);
+                            presenter.play();
+                          },
+                  ),
+                ],
+              ),
+            ),
+
             if (!_isAdsRemoved)
               AdBannerSlot(
                 isLoaded: _isAdLoaded,
@@ -644,86 +860,311 @@ class GameMaterialPageState extends State<GameMaterialPage> {
     );
   }
 
-  Widget _buildBoard(final BuildContext context) {
-    final presenter = GamePresenterWidget.of(context);
+  Widget _buildBoardArea(
+    BuildContext context,
+    GamePresenterWidgetState presenter,
+    TileTheme effectiveTheme,
+    AppLocalizations l10n,
+  ) {
     final config = ConfigUiContainer.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-
-    final isThemeUnlocked =
-        ThemeUnlockContainer.of(context)?.isUnlocked ?? false;
-    final effectiveTheme = isThemeUnlocked
-        ? TileTheme.byId(config?.selectedTileThemeId ?? TileThemeId.classic)
-        : TileTheme.classic;
-    final isPhotoActive =
-        isThemeUnlocked && (config?.isPhotoModeEnabled ?? false);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isPhotoActive = _isPhotoActive(context);
+    final enableVisualEffects = config?.isVisualEffectsEnabled ?? true;
 
     return Center(
-      child: Container(
-        margin: const EdgeInsets.all(AppSpacing.boardMargin),
-        padding: const EdgeInsets.all(AppSpacing.boardPadding),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(AppRadii.lg),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const outerMargin = 18.0;
+          const trayPadding = 12.0;
+          final available = min(
+            constraints.maxWidth - outerMargin * 2,
+            constraints.maxHeight - outerMargin * 2,
+          );
+          final boardInnerSize = max(
+            180.0,
+            min(
+              available - trayPadding * 2,
+              AppSpacing.maxBoardSize - (outerMargin + trayPadding) * 2,
             ),
-          ],
-        ),
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final puzzleSize = min(
-              min(constraints.maxWidth, constraints.maxHeight),
-              AppSpacing.maxBoardSize -
-                  (AppSpacing.boardMargin + AppSpacing.boardPadding) * 2,
-            );
+          );
+          final trayOuterSize = boardInnerSize + trayPadding * 2;
 
-            return KeyboardListener(
-              autofocus: true,
-              focusNode: _boardFocus,
-              onKeyEvent: (event) {
-                if (event is! KeyDownEvent) return;
-                int dy = 0, dx = 0;
-                if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-                  dy = 1;
-                } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-                  dy = -1;
-                } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-                  dx = 1;
-                } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-                  dx = -1;
-                } else {
-                  return;
-                }
+          return TraumaShakeHost(
+            controller: _shakeController,
+            child: SizedBox(
+              width: trayOuterSize,
+              height: trayOuterSize,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Crafted physical recessed board tray matching the app icon.
+                  AnimatedContainer(
+                    duration: AppMotion.duration(context, 280),
+                    curve: Curves.easeInOut,
+                    width: trayOuterSize,
+                    height: trayOuterSize,
+                    padding: const EdgeInsets.all(trayPadding),
+                    decoration: BoxDecoration(
+                      color: effectiveTheme.trayColor(isDark),
+                      borderRadius: BorderRadius.circular(AppRadii.lg),
+                      border: Border.all(
+                        color: effectiveTheme.trayRimColor(isDark),
+                        width: 2.0,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black
+                              .withValues(alpha: isDark ? 0.55 : 0.20),
+                          blurRadius: 24,
+                          offset: const Offset(0, 12),
+                        ),
+                        BoxShadow(
+                          color: Colors.black
+                              .withValues(alpha: isDark ? 0.35 : 0.08),
+                          blurRadius: 6,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: KeyboardListener(
+                      autofocus: true,
+                      focusNode: _boardFocus,
+                      onKeyEvent: (event) {
+                        if (event is! KeyDownEvent) return;
+                        int dy = 0, dx = 0;
+                        if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                          dy = 1;
+                        } else if (event.logicalKey ==
+                            LogicalKeyboardKey.arrowDown) {
+                          dy = -1;
+                        } else if (event.logicalKey ==
+                            LogicalKeyboardKey.arrowLeft) {
+                          dx = 1;
+                        } else if (event.logicalKey ==
+                            LogicalKeyboardKey.arrowRight) {
+                          dx = -1;
+                        } else {
+                          return;
+                        }
 
-                final tapPoint = presenter.board.blank + Point(dx, dy);
-                if (tapPoint.x >= 0 &&
-                    tapPoint.x < presenter.board.size &&
-                    tapPoint.y >= 0 &&
-                    tapPoint.y < presenter.board.size) {
-                  presenter.tap(point: tapPoint);
-                }
-              },
-              child: BoardWidget(
-                isSpeedRunModeEnabled: config?.isSpeedRunModeEnabled ?? false,
-                board: presenter.board,
-                size: puzzleSize,
-                theme: effectiveTheme,
-                photoImage: isPhotoActive ? _photoImage : null,
-                onTap: (point) => presenter.tap(point: point),
+                        final tapPoint = presenter.board.blank + Point(dx, dy);
+                        if (tapPoint.x >= 0 &&
+                            tapPoint.x < presenter.board.size &&
+                            tapPoint.y >= 0 &&
+                            tapPoint.y < presenter.board.size) {
+                          presenter.tap(point: tapPoint);
+                        }
+                      },
+                      child: BoardWidget(
+                        isSpeedRunModeEnabled:
+                            config?.isSpeedRunModeEnabled ?? false,
+                        board: presenter.board,
+                        size: boardInnerSize,
+                        theme: effectiveTheme,
+                        photoImage: isPhotoActive ? _photoImage : null,
+                        highlightedHintPoint: presenter.highlightedHintPoint,
+                        shuffleGeneration: presenter.shuffleGeneration,
+                        victoryGeneration: presenter.victoryGeneration,
+                        enableVisualEffects: enableVisualEffects,
+                        isPeekingPhoto: _isPeekingPhoto,
+                        showPhotoNumbers: _showPhotoNumbers,
+                        onTrauma: (amount) =>
+                            _shakeController.addTrauma(amount),
+                        onTap: (point) => presenter.tap(point: point),
+                      ),
+                    ),
+                  ),
+
+                  // Frosted Pause veil cleanly fitted to the board tray
+                  if (presenter.isManuallyPaused)
+                    Positioned.fill(
+                      child: GestureDetector(
+                        onTap: () {
+                          HapticsManager.selection(context);
+                          presenter.togglePause();
+                        },
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(AppRadii.lg),
+                          child: BackdropFilter(
+                            filter:
+                                ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                            child: Container(
+                              color: effectiveTheme
+                                  .trayColor(isDark)
+                                  .withValues(alpha: 0.72),
+                              alignment: Alignment.center,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 68,
+                                    height: 68,
+                                    decoration: BoxDecoration(
+                                      color: effectiveTheme.color,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.3),
+                                          blurRadius: 16,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                      ],
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.play_arrow_rounded,
+                                      size: 40,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+                                  Text(
+                                    l10n.pausedTapToResumeLabel,
+                                    style: AppTypography.dialogTitle(context)
+                                        .copyWith(
+                                      color: Colors.white,
+                                      fontSize: 17,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            );
-          },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BoardModePill extends StatelessWidget {
+  final int gridSize;
+  final bool isDaily;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  const _BoardModePill({
+    required this.gridSize,
+    required this.isDaily,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final pillAccent = isDaily ? AppColors.accentGold : accentColor;
+
+    return Material(
+      color: pillAccent.withValues(alpha: 0.13),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: pillAccent.withValues(alpha: 0.32),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isDaily) ...[
+                Icon(Icons.local_fire_department_rounded,
+                    size: 13, color: pillAccent),
+                const SizedBox(width: 3),
+                Text(
+                  '${l10n.dailyBadgeLabel} · ',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: pillAccent,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ],
+              Text(
+                l10n.gridSizeLabel('$gridSize'),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: AppTypography.tabular,
+                  color: isDaily ? pillAccent : colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 16,
+                color: isDaily ? pillAccent : colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Calendar action opening the daily challenge. Shows a dot until today's
-/// board has been solved.
+class _HeaderIconButton extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final Color? iconColor;
+  final VoidCallback onPressed;
+
+  const _HeaderIconButton({
+    required this.tooltip,
+    required this.icon,
+    this.iconColor,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: Material(
+          color: colorScheme.surfaceContainer,
+          shape: CircleBorder(
+            side: BorderSide(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.8),
+            ),
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox(
+              width: 38,
+              height: 38,
+              child: Icon(
+                icon,
+                size: 20,
+                color: iconColor ?? colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Calendar action opening the daily challenge. Shows a subtle dot until
+/// today's board has been solved.
 class _DailyChallengeAction extends StatelessWidget {
   final VoidCallback onStart;
 
@@ -738,37 +1179,202 @@ class _DailyChallengeAction extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final needsAttention = daily.isLoaded && !daily.isCompletedToday;
 
-    return Tooltip(
-      message: l10n.dailyChallengeTitle,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          IconButton(
-            onPressed: () {
-              HapticFeedback.selectionClick();
-              onStart();
-            },
-            icon: Icon(
-              daily.isCompletedToday
-                  ? Icons.event_available_rounded
-                  : Icons.calendar_today_rounded,
-            ),
-            color: colorScheme.secondary,
-          ),
-          if (needsAttention)
-            Positioned(
-              top: 10,
-              right: 10,
-              child: Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: colorScheme.error,
-                  shape: BoxShape.circle,
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        _HeaderIconButton(
+          tooltip: l10n.dailyChallengeTitle,
+          icon: daily.isCompletedToday
+              ? Icons.event_available_rounded
+              : Icons.calendar_today_rounded,
+          iconColor: daily.isCompletedToday
+              ? AppColors.accentSuccess
+              : colorScheme.primary,
+          onPressed: () {
+            HapticsManager.selection(context);
+            onStart();
+          },
+        ),
+        if (needsAttention)
+          Positioned(
+            top: 4,
+            right: 4,
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: colorScheme.error,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: colorScheme.surface,
+                  width: 1.5,
                 ),
               ),
             ),
-        ],
+          ),
+      ],
+    );
+  }
+}
+
+class _PhotoToolChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isActive;
+  final Color accentColor;
+  final VoidCallback? onTap;
+  final VoidCallback? onHoldStart;
+  final VoidCallback? onHoldEnd;
+
+  const _PhotoToolChip({
+    required this.icon,
+    required this.label,
+    required this.isActive,
+    required this.accentColor,
+    this.onTap,
+    this.onHoldStart,
+    this.onHoldEnd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      onTapDown: onHoldStart != null ? (_) => onHoldStart!() : null,
+      onTapUp: onHoldEnd != null ? (_) => onHoldEnd!() : null,
+      onTapCancel: onHoldEnd,
+      child: AnimatedContainer(
+        duration: AppMotion.duration(context, 140),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isActive
+              ? accentColor.withValues(alpha: 0.16)
+              : colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isActive
+                ? accentColor.withValues(alpha: 0.5)
+                : colorScheme.outlineVariant,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: isActive ? accentColor : colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: isActive ? accentColor : colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GridOptionTile extends StatelessWidget {
+  final int size;
+  final String title;
+  final String subtitle;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _GridOptionTile({
+    required this.size,
+    required this.title,
+    required this.subtitle,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Material(
+      color: isSelected
+          ? colorScheme.primary.withValues(alpha: 0.12)
+          : colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(AppRadii.sm),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadii.sm),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: 14,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+            border: Border.all(
+              color: isSelected
+                  ? colorScheme.primary
+                  : colorScheme.outlineVariant.withValues(alpha: 0.7),
+              width: isSelected ? 1.8 : 1.0,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? colorScheme.primary
+                      : colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                    fontFeatures: AppTypography.tabular,
+                    color: isSelected ? Colors.white : colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isSelected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: colorScheme.primary,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:classic_15_puzzle/l10n/generated/app_localizations.dart';
 import 'package:classic_15_puzzle/theme/app_radii.dart';
 import 'package:classic_15_puzzle/theme/app_spacing.dart';
 import 'package:classic_15_puzzle/theme/app_typography.dart';
+import 'package:classic_15_puzzle/widgets/util/haptics_manager.dart';
 import 'package:flutter/material.dart';
 
 /// A short first-run walkthrough. However it's dismissed (Skip, Get
@@ -19,7 +20,7 @@ class _TutorialDialogState extends State<TutorialDialog> {
   static const _icons = [
     Icons.touch_app_rounded,
     Icons.lightbulb_outline_rounded,
-    Icons.tune_rounded,
+    Icons.palette_rounded,
   ];
 
   final _controller = PageController();
@@ -32,10 +33,11 @@ class _TutorialDialogState extends State<TutorialDialog> {
   }
 
   void _next(int stepCount) {
+    HapticsManager.selection(context);
     if (_page < stepCount - 1) {
       _controller.nextPage(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
       );
     } else {
       Navigator.of(context).pop();
@@ -74,7 +76,7 @@ class _TutorialDialogState extends State<TutorialDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 220,
+              height: 225,
               child: PageView.builder(
                 controller: _controller,
                 itemCount: steps.length,
@@ -103,7 +105,9 @@ class _TutorialDialogState extends State<TutorialDialog> {
                       ),
                 FilledButton(
                   onPressed: () => _next(steps.length),
-                  child: Text(isLastPage ? l10n.getStartedButton : l10n.nextButton),
+                  child: Text(
+                    isLastPage ? l10n.getStartedButton : l10n.nextButton,
+                  ),
                 ),
               ],
             ),
@@ -134,15 +138,20 @@ class _TutorialPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: 72,
-          height: 72,
+          width: 76,
+          height: 76,
           decoration: BoxDecoration(
-            color: colorScheme.primaryContainer,
-            shape: BoxShape.circle,
+            color: colorScheme.primary.withValues(alpha: isDark ? 0.2 : 0.12),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: colorScheme.primary.withValues(alpha: 0.25),
+            ),
           ),
           alignment: Alignment.center,
           child: Icon(step.icon, size: 36, color: colorScheme.primary),
@@ -157,7 +166,10 @@ class _TutorialPage extends StatelessWidget {
         Text(
           step.description,
           textAlign: TextAlign.center,
-          style: TextStyle(color: colorScheme.onSurfaceVariant),
+          style: TextStyle(
+            color: colorScheme.onSurfaceVariant,
+            height: 1.4,
+          ),
         ),
       ],
     );
@@ -173,9 +185,10 @@ class _PageDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
       margin: const EdgeInsets.symmetric(horizontal: 4),
-      width: isActive ? 20 : 6,
+      width: isActive ? 22 : 6,
       height: 6,
       decoration: BoxDecoration(
         color: isActive ? colorScheme.primary : colorScheme.outlineVariant,

@@ -1,6 +1,8 @@
 import 'package:classic_15_puzzle/data/history.dart';
 import 'package:classic_15_puzzle/data/result.dart';
 import 'package:classic_15_puzzle/l10n/generated/app_localizations.dart';
+import 'package:classic_15_puzzle/theme/app_colors.dart';
+import 'package:classic_15_puzzle/theme/app_radii.dart';
 import 'package:classic_15_puzzle/theme/app_spacing.dart';
 import 'package:classic_15_puzzle/theme/app_typography.dart';
 import 'package:classic_15_puzzle/widgets/game/format.dart';
@@ -10,7 +12,20 @@ import 'package:flutter/material.dart';
 class HallOfFameDialog extends StatelessWidget {
   final GameHistory history;
 
-  const HallOfFameDialog({super.key, required this.history});
+  /// Grid size tab to open by default (defaults to 4x4).
+  final int initialSize;
+
+  const HallOfFameDialog({
+    super.key,
+    required this.history,
+    this.initialSize = 4,
+  });
+
+  int get _initialIndex {
+    if (initialSize == 3) return 0;
+    if (initialSize == 5) return 2;
+    return 1;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,26 +34,83 @@ class HallOfFameDialog extends StatelessWidget {
 
     return DefaultTabController(
       length: 3,
+      initialIndex: _initialIndex,
       child: AlertDialog(
-        title:
-            Text(l10n.hallOfFameTitle, style: AppTypography.dialogTitle(context)),
+        titlePadding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.sm,
+        ),
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AppColors.accentGold.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.emoji_events_rounded,
+                size: 20,
+                color: AppColors.accentGold,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                l10n.hallOfFameTitle,
+                style: AppTypography.dialogTitle(context),
+              ),
+            ),
+          ],
+        ),
         contentPadding: EdgeInsets.zero,
         content: SizedBox(
           width: double.maxFinite,
-          height: AppSpacing.dialogContentHeight,
+          height: AppSpacing.dialogContentHeight + 52,
           child: Column(
             children: [
-              TabBar(
-                tabs: [
-                  Tab(child: Text(l10n.gridSizeLabel('3'))),
-                  Tab(child: Text(l10n.gridSizeLabel('4'))),
-                  Tab(child: Text(l10n.gridSizeLabel('5'))),
-                ],
-                labelColor: colorScheme.primary,
-                unselectedLabelColor: colorScheme.outline,
-                indicatorColor: colorScheme.primary,
-                dividerColor: Colors.transparent,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(AppRadii.sm),
+                  ),
+                  child: TabBar(
+                    tabs: [
+                      Tab(height: 34, child: Text(l10n.gridSizeLabel('3'))),
+                      Tab(height: 34, child: Text(l10n.gridSizeLabel('4'))),
+                      Tab(height: 34, child: Text(l10n.gridSizeLabel('5'))),
+                    ],
+                    labelColor: colorScheme.onSurface,
+                    unselectedLabelColor: colorScheme.onSurfaceVariant,
+                    labelStyle: const TextStyle(
+                      fontFamily: AppTypography.fontFamily,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: colorScheme.surfaceContainer,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.06),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                    dividerColor: Colors.transparent,
+                  ),
+                ),
               ),
+              const SizedBox(height: AppSpacing.xs),
               Expanded(
                 child: TabBarView(
                   children: [
@@ -48,8 +120,17 @@ class HallOfFameDialog extends StatelessWidget {
                   ],
                 ),
               ),
+              Divider(
+                height: 1,
+                thickness: 0.8,
+                color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+              ),
             ],
           ),
+        ),
+        actionsPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
         ),
         actions: [
           TextButton(
@@ -78,25 +159,45 @@ class _SizeStats extends StatelessWidget {
 
     if (recent.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.history_rounded,
-              size: 48,
-              color: colorScheme.outline.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(l10n.noGamesYet, style: TextStyle(color: colorScheme.outline)),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              l10n.solveToSeeRecords,
-              style: TextStyle(color: colorScheme.onSurfaceVariant),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.emoji_events_outlined,
+                  size: 30,
+                  color: colorScheme.outline,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                l10n.noGamesYet,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                l10n.solveToSeeRecords,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
         ),
       );
     }
+
+    final avgMs = recent.fold<int>(0, (sum, r) => sum + r.time) ~/ recent.length;
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -124,10 +225,38 @@ class _SizeStats extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            Expanded(
+              child: AccentStatCard(
+                label: l10n.gamesSolvedLabel,
+                value: '${recent.length}',
+                icon: Icons.check_circle_outline_rounded,
+                accentColor: AppColors.accentSuccess,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: AccentStatCard(
+                label: l10n.avgTimeLabel,
+                value: formatElapsedTime(avgMs),
+                icon: Icons.insights_rounded,
+                accentColor: colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: AppSpacing.lg),
         Text(l10n.recentLogLabel, style: AppTypography.sectionHeader(context)),
         const SizedBox(height: AppSpacing.xs),
-        ...recent.map((result) => _LogItem(result: result)),
+        ...recent.map(
+          (result) => _LogItem(
+            result: result,
+            isBestTime: bestTime != null && result.time == bestTime.time,
+            isBestMoves: bestMoves != null && result.steps == bestMoves.steps,
+          ),
+        ),
       ],
     );
   }
@@ -135,8 +264,14 @@ class _SizeStats extends StatelessWidget {
 
 class _LogItem extends StatelessWidget {
   final Result result;
+  final bool isBestTime;
+  final bool isBestMoves;
 
-  const _LogItem({required this.result});
+  const _LogItem({
+    required this.result,
+    required this.isBestTime,
+    required this.isBestMoves,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -145,12 +280,12 @@ class _LogItem extends StatelessWidget {
     final date = DateTime.fromMillisecondsSinceEpoch(result.timestamp);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+            color: colorScheme.outlineVariant.withValues(alpha: 0.55),
           ),
         ),
       ),
@@ -167,23 +302,50 @@ class _LogItem extends StatelessWidget {
                   date.minute.toString().padLeft(2, '0'),
                 ),
                 style: TextStyle(
-                  fontSize: 12,
-                  color: colorScheme.outline,
+                  fontSize: 11.5,
+                  color: colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
+                  fontFeatures: AppTypography.tabular,
                 ),
               ),
-              Text(
-                l10n.movesCount('${result.steps}'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              const SizedBox(height: 1),
+              Row(
+                children: [
+                  Text(
+                    l10n.movesCount('${result.steps}'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: AppTypography.tabular,
+                    ),
+                  ),
+                  if (isBestMoves) ...[
+                    const SizedBox(width: 5),
+                    const Icon(
+                      Icons.bolt_rounded,
+                      size: 14,
+                      color: AppColors.accentSlate,
+                    ),
+                  ],
+                ],
               ),
             ],
           ),
           const Spacer(),
+          if (isBestTime) ...[
+            const Icon(
+              Icons.emoji_events_rounded,
+              size: 15,
+              color: AppColors.accentGold,
+            ),
+            const SizedBox(width: 4),
+          ],
           Text(
             formatElapsedTime(result.time),
             style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: colorScheme.primary,
+              fontSize: 15,
+              fontFeatures: AppTypography.tabular,
+              color: isBestTime ? AppColors.accentGold : colorScheme.primary,
             ),
           ),
         ],

@@ -263,5 +263,37 @@
     }
   },
 
-  "advertisementLabel": "ADVERTISEMENT"
+  "advertisementLabel": "ADVERTISEMENT",
+
+  "hapticFeedbackLabel": "Haptic feedback",
+  "hapticFeedbackSubtitle": "Tactile taps on slides and tile locks",
+  "visualEffectsLabel": "Visual effects",
+  "visualEffectsSubtitle": "Sparkles, board impact, and celebrations",
+  "gameplaySectionHeader": "GAMEPLAY & FEEL",
+  "accountSectionHeader": "STORE & PRIVACY",
+  "progressLockedLabel": "{matched}/{total} in place",
+  "@progressLockedLabel": {
+    "placeholders": {
+      "matched": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "playAgainButton": "PLAY AGAIN",
+  "newRecordBadge": "NEW RECORD",
+  "speedTpsLabel": "SPEED",
+  "tpsValue": "{rate}/s",
+  "@tpsValue": {
+    "placeholders": {
+      "rate": {"type": "String"}
+    }
+  },
+  "gamesSolvedLabel": "SOLVED",
+  "avgTimeLabel": "AVG TIME",
+  "dailyBadgeLabel": "DAILY",
+  "peekPhotoTooltip": "Hold to peek photo",
+  "showNumbersTooltip": "Toggle corner numbers",
+  "switchGridSizeTitle": "Board Size",
+  "gridDifficulty3": "Quick · 8 tiles",
+  "gridDifficulty4": "Classic · 15 tiles",
+  "gridDifficulty5": "Master · 24 tiles"
 }

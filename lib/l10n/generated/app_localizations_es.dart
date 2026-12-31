@@ -356,4 +356,68 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get advertisementLabel => 'PUBLICIDAD';
+
+  @override
+  String get hapticFeedbackLabel => 'Vibración háptica';
+
+  @override
+  String get hapticFeedbackSubtitle => 'Toques táctiles al deslizar y encajar';
+
+  @override
+  String get visualEffectsLabel => 'Efectos visuales';
+
+  @override
+  String get visualEffectsSubtitle => 'Chispas, impacto y confeti de victoria';
+
+  @override
+  String get gameplaySectionHeader => 'JUEGO Y SENSACIONES';
+
+  @override
+  String get accountSectionHeader => 'TIENDA Y PRIVACIDAD';
+
+  @override
+  String progressLockedLabel(int matched, int total) {
+    return '$matched/$total en su sitio';
+  }
+
+  @override
+  String get playAgainButton => 'JUGAR DE NUEVO';
+
+  @override
+  String get newRecordBadge => 'NUEVO RÉCORD';
+
+  @override
+  String get speedTpsLabel => 'VELOCIDAD';
+
+  @override
+  String tpsValue(String rate) {
+    return '$rate/s';
+  }
+
+  @override
+  String get gamesSolvedLabel => 'RESUELTOS';
+
+  @override
+  String get avgTimeLabel => 'TIEMPO MEDIO';
+
+  @override
+  String get dailyBadgeLabel => 'DIARIO';
+
+  @override
+  String get peekPhotoTooltip => 'Mantén para ver la foto';
+
+  @override
+  String get showNumbersTooltip => 'Mostrar/ocultar números';
+
+  @override
+  String get switchGridSizeTitle => 'Tamaño del tablero';
+
+  @override
+  String get gridDifficulty3 => 'Rápido · 8 fichas';
+
+  @override
+  String get gridDifficulty4 => 'Clásico · 15 fichas';
+
+  @override
+  String get gridDifficulty5 => 'Maestro · 24 fichas';
 }

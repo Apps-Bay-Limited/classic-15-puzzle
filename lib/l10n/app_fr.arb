@@ -97,5 +97,26 @@
   "rankingsButton": "CLASSEMENT",
   "victoryTitle": "Magnifique !",
   "victoryDescription": "Vous avez terminé le puzzle {size}x{size} en un temps record.",
-  "advertisementLabel": "PUBLICITÉ"
+  "advertisementLabel": "PUBLICITÉ",
+
+  "hapticFeedbackLabel": "Retour haptique",
+  "hapticFeedbackSubtitle": "Vibrations tactiles au glissement",
+  "visualEffectsLabel": "Effets visuels",
+  "visualEffectsSubtitle": "Éclats, micro-vibrations et confettis",
+  "gameplaySectionHeader": "JEU ET SENSATIONS",
+  "accountSectionHeader": "BOUTIQUE ET CONFIDENTIALITÉ",
+  "progressLockedLabel": "{matched}/{total} placées",
+  "playAgainButton": "REJOUER",
+  "newRecordBadge": "NOUVEAU RECORD",
+  "speedTpsLabel": "VITESSE",
+  "tpsValue": "{rate}/s",
+  "gamesSolvedLabel": "RÉSOLUS",
+  "avgTimeLabel": "TEMPS MOYEN",
+  "dailyBadgeLabel": "DU JOUR",
+  "peekPhotoTooltip": "Maintenir pour voir l'image",
+  "showNumbersTooltip": "Afficher/masquer les numéros",
+  "switchGridSizeTitle": "Taille de la grille",
+  "gridDifficulty3": "Rapide · 8 tuiles",
+  "gridDifficulty4": "Classique · 15 tuiles",
+  "gridDifficulty5": "Maître · 24 tuiles"
 }

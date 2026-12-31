@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:classic_15_puzzle/theme/tile_theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +25,8 @@ class ConfigUiContainerState extends State<ConfigUiContainer> {
   static const _defaultUseDarkTheme = null;
   static const _defaultSpeedRunModeEnabled = false;
   static const _defaultSoundEnabled = true;
+  static const _defaultHapticsEnabled = true;
+  static const _defaultVisualEffectsEnabled = true;
   static const _defaultHasSeenTutorial = false;
   static const _defaultTileThemeId = TileThemeId.classic;
   static const _defaultPhotoModeEnabled = false;
@@ -31,6 +35,8 @@ class ConfigUiContainerState extends State<ConfigUiContainer> {
   static const _keyUseDarkTheme = 'ui::dark_theme_enabled';
   static const _keySpeedRunModeEnabled = 'ui::speed_run_mode_enabled';
   static const _keySoundEnabled = 'ui::sound_enabled';
+  static const _keyHapticsEnabled = 'ui::haptics_enabled';
+  static const _keyVisualEffectsEnabled = 'ui::visual_effects_enabled';
   static const _keyHasSeenTutorial = 'ui::has_seen_tutorial';
   static const _keyTileThemeId = 'ui::tile_theme_id';
   static const _keyPhotoModeEnabled = 'ui::photo_mode_enabled';
@@ -43,6 +49,12 @@ class ConfigUiContainerState extends State<ConfigUiContainer> {
   bool isSpeedRunModeEnabled = _defaultSpeedRunModeEnabled;
 
   bool isSoundEnabled = _defaultSoundEnabled;
+
+  bool isHapticsEnabled = _defaultHapticsEnabled;
+
+  /// Controls expressive game-feel visuals (micro screen shake, tile sparkle
+  /// bursts, victory confetti). Always yields to system Reduce Motion as well.
+  bool isVisualEffectsEnabled = _defaultVisualEffectsEnabled;
 
   bool hasSeenTutorial = _defaultHasSeenTutorial;
 
@@ -58,6 +70,13 @@ class ConfigUiContainerState extends State<ConfigUiContainer> {
   /// documents directory, or `null` if none has been picked yet.
   String? photoFilename = _defaultPhotoFilename;
 
+  /// Completes once persisted preferences have been loaded from
+  /// [SharedPreferences] so first-frame callers (such as the one-time
+  /// tutorial check) never race against startup I/O.
+  final Completer<void> _loadedCompleter = Completer<void>();
+
+  Future<void> get loaded => _loadedCompleter.future;
+
   @override
   void initState() {
     super.initState();
@@ -71,13 +90,17 @@ class ConfigUiContainerState extends State<ConfigUiContainer> {
     try {
       prefs = await SharedPreferences.getInstance();
     } on Exception {
+      if (!_loadedCompleter.isCompleted) _loadedCompleter.complete();
       return;
     }
     _loadThemePreferences(prefs);
     _loadSpeedRunPreferences(prefs);
     _loadSoundPreferences(prefs);
+    _loadHapticsPreferences(prefs);
+    _loadVisualEffectsPreferences(prefs);
     _loadTutorialPreferences(prefs);
     _loadTilePalettePreferences(prefs);
+    if (!_loadedCompleter.isCompleted) _loadedCompleter.complete();
   }
 
   void _loadThemePreferences(final SharedPreferences prefs) {
@@ -95,6 +118,18 @@ class ConfigUiContainerState extends State<ConfigUiContainer> {
     final isSoundEnabled =
         prefs.getBool(_keySoundEnabled) ?? this.isSoundEnabled;
     setSoundEnabled(isSoundEnabled);
+  }
+
+  void _loadHapticsPreferences(final SharedPreferences prefs) {
+    final isHapticsEnabled =
+        prefs.getBool(_keyHapticsEnabled) ?? this.isHapticsEnabled;
+    setHapticsEnabled(isHapticsEnabled);
+  }
+
+  void _loadVisualEffectsPreferences(final SharedPreferences prefs) {
+    final isVisualEffectsEnabled =
+        prefs.getBool(_keyVisualEffectsEnabled) ?? this.isVisualEffectsEnabled;
+    setVisualEffectsEnabled(isVisualEffectsEnabled);
   }
 
   void _loadTutorialPreferences(final SharedPreferences prefs) {
@@ -168,6 +203,38 @@ class ConfigUiContainerState extends State<ConfigUiContainer> {
 
     setState(() {
       isSoundEnabled = isEnabled;
+    });
+  }
+
+  void setHapticsEnabled(final bool isEnabled,
+      {final bool save = false}) async {
+    if (save) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        prefs.setBool(_keyHapticsEnabled, isEnabled);
+      } on Exception {
+        // Ignored
+      }
+    }
+
+    setState(() {
+      isHapticsEnabled = isEnabled;
+    });
+  }
+
+  void setVisualEffectsEnabled(final bool isEnabled,
+      {final bool save = false}) async {
+    if (save) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        prefs.setBool(_keyVisualEffectsEnabled, isEnabled);
+      } on Exception {
+        // Ignored
+      }
+    }
+
+    setState(() {
+      isVisualEffectsEnabled = isEnabled;
     });
   }
 

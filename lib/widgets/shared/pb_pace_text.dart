@@ -1,17 +1,14 @@
 import 'dart:async';
 
 import 'package:classic_15_puzzle/l10n/generated/app_localizations.dart';
+import 'package:classic_15_puzzle/theme/app_colors.dart';
+import 'package:classic_15_puzzle/theme/app_typography.dart';
 import 'package:classic_15_puzzle/widgets/game/format.dart';
 import 'package:flutter/material.dart';
 
-/// Live "racing your personal best" readout shown under the timer.
-///
-/// Before the clock passes the personal best it counts down the margin still
-/// in hand; once it passes, it counts up how far over the record you are. With
-/// no record yet for this grid size it just advertises that any finish sets
-/// one.
+/// Live "racing your personal best" readout shown beside the board progress
+/// strip. Uses tabular figures so margins never jitter while updating.
 class PbPaceText extends StatefulWidget {
-  /// Personal best for the current grid size, or `null` if none is set yet.
   final int? personalBestMs;
   final int Function() getElapsedMs;
   final bool isRunning;
@@ -68,34 +65,56 @@ class _PbPaceTextState extends State<PbPaceText> {
 
     final String label;
     final Color color;
+    final bool showDot;
 
     if (personalBest == null) {
       label = l10n.noRecordYetLabel;
-      color = colorScheme.outline;
+      color = colorScheme.onSurfaceVariant;
+      showDot = false;
     } else if (!widget.isRunning) {
-      // Between games, just show the target to beat.
       label = l10n.personalBestLabel(formatElapsedTime(personalBest));
-      color = colorScheme.outline;
+      color = colorScheme.onSurfaceVariant;
+      showDot = false;
     } else {
       final delta = widget.getElapsedMs() - personalBest;
+      showDot = true;
       if (delta < 0) {
         label = l10n.aheadOfBestLabel(formatElapsedTime(-delta));
-        color = colorScheme.primary;
+        color = AppColors.accentSuccess;
       } else {
         label = l10n.behindBestLabel(formatElapsedTime(delta));
         color = colorScheme.error;
       }
     }
 
-    return Text(
-      label,
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: color,
-            fontWeight: FontWeight.w700,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showDot) ...[
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+            ),
           ),
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.ellipsis,
+          const SizedBox(width: 5),
+        ],
+        Flexible(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: AppTypography.tabular,
+                ),
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

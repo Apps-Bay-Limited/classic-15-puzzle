@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:classic_15_puzzle/config/ui.dart';
 import 'package:classic_15_puzzle/data/result.dart';
 import 'package:classic_15_puzzle/play_games.dart';
+import 'package:classic_15_puzzle/theme/app_motion.dart';
 import 'package:classic_15_puzzle/widgets/game/material/page.dart';
 import 'package:classic_15_puzzle/widgets/game/material/victory.dart';
 import 'package:classic_15_puzzle/widgets/game/presenter/main.dart';
@@ -13,16 +16,17 @@ class GamePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rootWidget = _buildRoot(context);
+    final presenterKey = GlobalKey<GamePresenterWidgetState>();
     return GamePresenterWidget(
-      child: rootWidget,
-      onSolve: (result, wasDailyChallenge) {
+      key: presenterKey,
+      child: const GameMaterialPage(),
+      onSolve: (result, metadata) {
         _playVictorySound(context);
         _submitResult(context, result);
-        if (wasDailyChallenge) {
+        if (metadata.wasDailyChallenge) {
           DailyChallengeContainer.of(context)?.markCompletedToday();
         }
-        _showVictoryDialog(context, result);
+        _scheduleVictoryDialog(context, presenterKey, result, metadata);
       },
     );
   }
@@ -33,15 +37,31 @@ class GamePage extends StatelessWidget {
     }
   }
 
-  Widget _buildRoot(BuildContext context) {
-    return const GameMaterialPage();
-  }
+  /// Brief pause before presenting the dialog so the player enjoys the
+  /// completed board wave and confetti burst (skipped under Reduce Motion).
+  void _scheduleVictoryDialog(
+    BuildContext context,
+    GlobalKey<GamePresenterWidgetState> presenterKey,
+    Result result,
+    SolveMetadata metadata,
+  ) {
+    final delay = AppMotion.disableAnimations(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 620);
 
-  void _showVictoryDialog(BuildContext context, Result result) {
-    showDialog(
-      context: context,
-      builder: (context) => GameVictoryDialog(result: result),
-    );
+    Future<void>.delayed(delay, () {
+      if (!context.mounted) return;
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => GameVictoryDialog(
+          result: result,
+          isNewBestTime: metadata.isNewBestTime,
+          isNewBestMoves: metadata.isNewBestMoves,
+          wasDailyChallenge: metadata.wasDailyChallenge,
+          onPlayAgain: () => presenterKey.currentState?.play(),
+        ),
+      );
+    });
   }
 
   void _submitResult(BuildContext context, Result result) {

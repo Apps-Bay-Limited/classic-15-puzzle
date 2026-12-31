@@ -97,5 +97,26 @@
   "rankingsButton": "ランキング",
   "victoryTitle": "見事です！",
   "victoryDescription": "{size}x{size}のパズルを記録的な速さでクリアしました。",
-  "advertisementLabel": "広告"
+  "advertisementLabel": "広告",
+
+  "hapticFeedbackLabel": "触覚フィードバック",
+  "hapticFeedbackSubtitle": "スライドや揃った時の繊細な振動",
+  "visualEffectsLabel": "ビジュアルエフェクト",
+  "visualEffectsSubtitle": "光彩・振動・クリア演出",
+  "gameplaySectionHeader": "ゲームプレイ＆操作感",
+  "accountSectionHeader": "ストアとプライバシー",
+  "progressLockedLabel": "{matched}/{total} 揃い",
+  "playAgainButton": "もう一度遊ぶ",
+  "newRecordBadge": "新記録",
+  "speedTpsLabel": "スピード",
+  "tpsValue": "{rate}/秒",
+  "gamesSolvedLabel": "クリア数",
+  "avgTimeLabel": "平均タイム",
+  "dailyBadgeLabel": "デイリー",
+  "peekPhotoTooltip": "長押しで元画像を見る",
+  "showNumbersTooltip": "数字ラベルを切替",
+  "switchGridSizeTitle": "盤面サイズ",
+  "gridDifficulty3": "クイック · 8タイル",
+  "gridDifficulty4": "クラシック · 15タイル",
+  "gridDifficulty5": "マスター · 24タイル"
 }

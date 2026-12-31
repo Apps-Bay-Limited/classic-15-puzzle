@@ -1,28 +1,43 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:classic_15_puzzle/data/history.dart';
-import 'package:classic_15_puzzle/domain/solver.dart';
-import 'package:encrypt/encrypt.dart' as encrypt;
+import 'package:classic_15_puzzle/config/ui.dart';
 import 'package:classic_15_puzzle/data/board.dart';
+import 'package:classic_15_puzzle/data/history.dart';
 import 'package:classic_15_puzzle/data/result.dart';
 import 'package:classic_15_puzzle/domain/game.dart';
+import 'package:classic_15_puzzle/domain/solver.dart';
 import 'package:classic_15_puzzle/utils/serializable.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:classic_15_puzzle/config/ui.dart';
 import 'package:classic_15_puzzle/widgets/util/sound_manager.dart';
+import 'package:encrypt/encrypt.dart' as encrypt;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Metadata delivered alongside a completed [Result] so victory UI and
+/// celebrations know whether the player set a new personal record or
+/// finished today's daily challenge.
+class SolveMetadata {
+  final bool wasDailyChallenge;
+  final bool isNewBestTime;
+  final bool isNewBestMoves;
+
+  const SolveMetadata({
+    required this.wasDailyChallenge,
+    required this.isNewBestTime,
+    required this.isNewBestMoves,
+  });
+}
 
 class GamePresenterWidget extends StatefulWidget {
   static const supportedSizes = [3, 4, 5];
 
   final Widget child;
 
-  /// Called when the board is solved. [wasDailyChallenge] is passed explicitly
-  /// rather than read back off the presenter, because the flag is cleared as
-  /// soon as the game stops — an async listener would otherwise miss it.
-  final void Function(Result result, bool wasDailyChallenge)? onSolve;
+  /// Called when the board is solved. [metadata] captures flags (such as daily
+  /// challenge and personal-best breakthroughs) before [stop] clears transient
+  /// game state.
+  final void Function(Result result, SolveMetadata metadata)? onSolve;
 
   const GamePresenterWidget({super.key, required this.child, this.onSolve});
 
@@ -30,7 +45,8 @@ class GamePresenterWidget extends StatefulWidget {
     final result = context
         .dependOnInheritedWidgetOfExactType<_InheritedStateContainer>();
     if (result == null) {
-      throw StateError("GamePresenterWidget.of() called with a context that does not contain a GamePresenterWidget.");
+      throw StateError(
+          "GamePresenterWidget.of() called with a context that does not contain a GamePresenterWidget.");
     }
     return result.data;
   }
@@ -72,6 +88,15 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   bool _isManuallyPaused = false;
 
+  /// Point currently spotlighted by an active hint before it slides.
+  Point<int>? _highlightedHintPoint;
+
+  /// Incremented on every fresh shuffle so the board can trigger a wave deal.
+  int _shuffleGeneration = 0;
+
+  /// Incremented on every victory so the board can trigger a celebratory wave.
+  int _victoryGeneration = 0;
+
   /// Board snapshots from before each counted move, most recent last.
   ///
   /// Only moves made during an active game are pushed, so undo never rewinds
@@ -96,6 +121,27 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   int get hintsRemaining => _hintsRemaining;
 
+  Point<int>? get highlightedHintPoint => _highlightedHintPoint;
+
+  int get shuffleGeneration => _shuffleGeneration;
+
+  int get victoryGeneration => _victoryGeneration;
+
+  /// Number of tiles currently seated in their solved home position.
+  int get matchedCount {
+    var count = 0;
+    for (final chip in board.chips) {
+      if (chip.currentPoint == chip.targetPoint) count++;
+    }
+    return count;
+  }
+
+  /// Total numbered tiles on the current board (e.g. 15 on a 4x4 grid).
+  int get totalChips => board.chips.length;
+
+  /// Completion fraction in `[0, 1]`.
+  double get solveProgress => totalChips == 0 ? 0.0 : matchedCount / totalChips;
+
   /// Whether a hint can be spent right now (there's an active, unsolved game
   /// and budget left).
   bool get canUseHint =>
@@ -114,7 +160,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     });
   }
 
-  /// Test-only: spends a hint without running the A* solver, so budget
+  /// Test-only: spends a hint without running the solver, so budget
   /// behavior can be exercised without paying for an isolate search.
   @visibleForTesting
   void debugSpendHint() {
@@ -124,7 +170,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     });
   }
 
-  static const hintPauseDuration = Duration(milliseconds: 500);
+  static const hintPauseDuration = Duration(milliseconds: 380);
 
   @override
   void initState() {
@@ -136,7 +182,6 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
     _loadState();
   }
-
 
   void _loadState() async {
     dynamic jsonMap;
@@ -162,7 +207,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       final deserializer = MapSerializeInput(map: jsonMap);
       const boardFactory = BoardDeserializableFactory();
       const historyFactory = GameHistoryDeserializableFactory();
-      
+
       elapsedTime = deserializer.readInt();
       time = deserializer.readInt();
       steps = deserializer.readInt();
@@ -183,11 +228,11 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
             board == null) {
       time = timeStopped;
       steps = 0;
-      // Initialize empty board with a classic
-      // pattern.
       const size = 4;
       board = _createBoard(size);
     }
+
+    if (!mounted) return;
 
     setState(() {
       this.time = time ?? timeStopped;
@@ -208,11 +253,15 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     }
   }
 
-  void play() {
+  void play({bool playSound = true}) {
+    if (playSound && (ConfigUiContainer.of(context)?.isSoundEnabled ?? true)) {
+      SoundManager.playShuffle();
+    }
     setState(() {
       _resetForNewGame();
       _isDailyChallenge = false;
       _gameActive = true;
+      _shuffleGeneration++;
       board =
           game.shuffle(game.hardest(board), amount: board.size * board.size);
     });
@@ -221,10 +270,14 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
   /// Starts the daily challenge: a board generated purely from [seed], so
   /// every player on the same day solves an identical puzzle.
   void playDaily({required int seed, required int size}) {
+    if (ConfigUiContainer.of(context)?.isSoundEnabled ?? true) {
+      SoundManager.playShuffle();
+    }
     setState(() {
       _resetForNewGame();
       _isDailyChallenge = true;
       _gameActive = true;
+      _shuffleGeneration++;
       final board = _createBoard(size);
       this.board = game.shuffle(
         game.hardest(board, random: Random(seed)),
@@ -240,6 +293,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     _pausedMs = 0;
     _pauseStartedAt = null;
     _isManuallyPaused = false;
+    _highlightedHintPoint = null;
     _undoStack.clear();
     _hintsRemaining = hintsPerGame;
   }
@@ -252,6 +306,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       _pausedMs = 0;
       _pauseStartedAt = null;
       _isManuallyPaused = false;
+      _highlightedHintPoint = null;
       _undoStack.clear();
       _isDailyChallenge = false;
     });
@@ -278,10 +333,11 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     final previous = _undoStack.removeLast();
 
     if (ConfigUiContainer.of(context)?.isSoundEnabled ?? true) {
-      SoundManager.playMove();
+      SoundManager.playUndo();
     }
 
     setState(() {
+      _highlightedHintPoint = null;
       board = previous;
       if (steps > 0) steps -= 1;
     });
@@ -326,8 +382,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     return max(0, now - time - paused);
   }
 
-  bool get isTimerTicking =>
-      isPlaying() || _pauseStartedAt != null;
+  bool get isTimerTicking => isPlaying() || _pauseStartedAt != null;
 
   void resize(int size) {
     setState(() {
@@ -336,12 +391,54 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       _pausedMs = 0;
       _pauseStartedAt = null;
       _isManuallyPaused = false;
+      _highlightedHintPoint = null;
       _undoStack.clear();
       _hintsRemaining = hintsPerGame;
       _isDailyChallenge = false;
       _gameActive = false;
       board = _createBoard(size);
     });
+  }
+
+  /// Checks whether [nextBoard] freshly completed any full row or full column
+  /// compared to [prevBoard].
+  bool _hasNewlyCompletedLine(Board prevBoard, Board nextBoard) {
+    final n = nextBoard.size;
+
+    bool isRowSolved(Board b, int row) {
+      for (final chip in b.chips) {
+        if (chip.targetPoint.y == row && chip.currentPoint != chip.targetPoint) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    bool isColSolved(Board b, int col) {
+      for (final chip in b.chips) {
+        if (chip.targetPoint.x == col && chip.currentPoint != chip.targetPoint) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    for (var i = 0; i < n; i++) {
+      if (isRowSolved(nextBoard, i) && !isRowSolved(prevBoard, i)) return true;
+      if (isColSolved(nextBoard, i) && !isColSolved(prevBoard, i)) return true;
+    }
+    return false;
+  }
+
+  bool _hasNewlyLockedChip(Board prevBoard, Board nextBoard) {
+    for (var i = 0; i < nextBoard.chips.length; i++) {
+      final wasMatched =
+          prevBoard.chips[i].currentPoint == prevBoard.chips[i].targetPoint;
+      final isMatched =
+          nextBoard.chips[i].currentPoint == nextBoard.chips[i].targetPoint;
+      if (isMatched && !wasMatched) return true;
+    }
+    return false;
   }
 
   void tap({required Point<int> point}) {
@@ -352,11 +449,22 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
     if (prevBoard == nextBoard) return;
 
-    if (ConfigUiContainer.of(context)?.isSoundEnabled ?? true) {
-      SoundManager.playMove();
+    final soundEnabled = ConfigUiContainer.of(context)?.isSoundEnabled ?? true;
+    final willSolve = _gameActive && nextBoard.isSolved();
+
+    if (soundEnabled && !willSolve) {
+      if (_hasNewlyCompletedLine(prevBoard, nextBoard)) {
+        SoundManager.playRowComplete();
+      } else if (_hasNewlyLockedChip(prevBoard, nextBoard)) {
+        SoundManager.playLock();
+      } else {
+        SoundManager.playMove();
+      }
     }
 
     setState(() {
+      _highlightedHintPoint = null;
+
       if (_gameActive && !isPlaying()) {
         time = DateTime.now().millisecondsSinceEpoch;
       }
@@ -371,15 +479,26 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
         steps = steps + 1;
 
         if (board.isSolved()) {
+          final solvedTime = elapsedMs;
+          final prevBestTime = history.bestTime[board.size]?.time;
+          final prevBestMoves = history.bestMoves[board.size]?.steps;
+
           final result = Result(
             steps: steps,
-            time: elapsedMs,
+            time: solvedTime,
             size: board.size,
             timestamp: DateTime.now().millisecondsSinceEpoch,
           );
 
+          final metadata = SolveMetadata(
+            wasDailyChallenge: _isDailyChallenge,
+            isNewBestTime: prevBestTime == null || solvedTime < prevBestTime,
+            isNewBestMoves: prevBestMoves == null || steps < prevBestMoves,
+          );
+
+          _victoryGeneration++;
           history.addResult(result);
-          widget.onSolve?.call(result, _isDailyChallenge);
+          widget.onSolve?.call(result, metadata);
 
           stop();
         }
@@ -409,17 +528,21 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       if (mounted) {
         setState(() {
           _hintsRemaining = max(0, _hintsRemaining - 1);
+          _highlightedHintPoint = nextMove;
         });
       }
 
       if (isPlaying()) {
         await _pauseTimerFor(hintPauseDuration);
+      } else {
+        await Future<void>.delayed(hintPauseDuration);
       }
 
       if (mounted) {
         tap(point: nextMove);
         setState(() {
           _isSolving = false;
+          _highlightedHintPoint = null;
         });
       }
     } catch (e) {
@@ -427,6 +550,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       if (mounted) {
         setState(() {
           _isSolving = false;
+          _highlightedHintPoint = null;
         });
       }
     }
@@ -450,13 +574,18 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
   /// Resets the board, keeping the `isPlaying` state
   /// the same.
   void reset() {
+    if (ConfigUiContainer.of(context)?.isSoundEnabled ?? true) {
+      SoundManager.playShuffle();
+    }
     setState(() {
       final keepActive = _gameActive;
       time = timeStopped;
       _pausedMs = 0;
       _pauseStartedAt = null;
+      _highlightedHintPoint = null;
       _undoStack.clear();
       _hintsRemaining = hintsPerGame;
+      _shuffleGeneration++;
 
       Board boardFuture;
       if (keepActive) {

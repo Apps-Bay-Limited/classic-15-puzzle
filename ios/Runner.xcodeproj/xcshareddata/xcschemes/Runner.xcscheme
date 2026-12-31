@@ -80,6 +80,9 @@
             ReferencedContainer = "container:Runner.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <!-- Leave StoreKit Configuration as None so Debug builds query App Store
+           Connect (sandbox). To use the local mock file instead, pick
+           Configuration.storekit here (path: ../../Configuration.storekit). -->
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Profile"

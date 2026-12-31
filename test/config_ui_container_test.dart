@@ -28,6 +28,8 @@ void main() {
       final ui = await pumpContainer(tester);
 
       expect(ui.isSoundEnabled, isTrue);
+      expect(ui.isHapticsEnabled, isTrue);
+      expect(ui.isVisualEffectsEnabled, isTrue);
       expect(ui.hasSeenTutorial, isFalse);
       expect(ui.selectedTileThemeId, TileThemeId.classic);
       expect(ui.isPhotoModeEnabled, isFalse);

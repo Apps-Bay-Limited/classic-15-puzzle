@@ -348,4 +348,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get advertisementLabel => 'ADVERTISEMENT';
+
+  @override
+  String get hapticFeedbackLabel => 'Haptic feedback';
+
+  @override
+  String get hapticFeedbackSubtitle => 'Tactile taps on slides and tile locks';
+
+  @override
+  String get visualEffectsLabel => 'Visual effects';
+
+  @override
+  String get visualEffectsSubtitle =>
+      'Sparkles, board impact, and celebrations';
+
+  @override
+  String get gameplaySectionHeader => 'GAMEPLAY & FEEL';
+
+  @override
+  String get accountSectionHeader => 'STORE & PRIVACY';
+
+  @override
+  String progressLockedLabel(int matched, int total) {
+    return '$matched/$total in place';
+  }
+
+  @override
+  String get playAgainButton => 'PLAY AGAIN';
+
+  @override
+  String get newRecordBadge => 'NEW RECORD';
+
+  @override
+  String get speedTpsLabel => 'SPEED';
+
+  @override
+  String tpsValue(String rate) {
+    return '$rate/s';
+  }
+
+  @override
+  String get gamesSolvedLabel => 'SOLVED';
+
+  @override
+  String get avgTimeLabel => 'AVG TIME';
+
+  @override
+  String get dailyBadgeLabel => 'DAILY';
+
+  @override
+  String get peekPhotoTooltip => 'Hold to peek photo';
+
+  @override
+  String get showNumbersTooltip => 'Toggle corner numbers';
+
+  @override
+  String get switchGridSizeTitle => 'Board Size';
+
+  @override
+  String get gridDifficulty3 => 'Quick · 8 tiles';
+
+  @override
+  String get gridDifficulty4 => 'Classic · 15 tiles';
+
+  @override
+  String get gridDifficulty5 => 'Master · 24 tiles';
 }

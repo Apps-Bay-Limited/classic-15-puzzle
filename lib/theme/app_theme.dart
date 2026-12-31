@@ -10,35 +10,78 @@ abstract final class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final colorScheme = ColorScheme.fromSeed(
+    final baseScheme = ColorScheme.fromSeed(
       seedColor: AppColors.seed,
       brightness: brightness,
       surface: isDark ? AppColors.darkSurface : AppColors.lightSurface,
     );
 
+    final colorScheme = baseScheme.copyWith(
+      primary: isDark ? const Color(0xFFE58C43) : AppColors.seed,
+      onPrimary: Colors.white,
+      surface: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+      surfaceContainerLowest:
+          isDark ? const Color(0xFF100E0C) : AppColors.lightCard,
+      surfaceContainerLow:
+          isDark ? const Color(0xFF1B1715) : const Color(0xFFF6F0E8),
+      surfaceContainer: isDark ? AppColors.darkCard : AppColors.lightCard,
+      surfaceContainerHigh:
+          isDark ? AppColors.darkCardMuted : AppColors.lightCardMuted,
+      surfaceContainerHighest:
+          isDark ? const Color(0xFF332B26) : const Color(0xFFEAE0D4),
+      outlineVariant: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+    );
+
     final theme = ThemeData(
       brightness: brightness,
       colorScheme: colorScheme,
+      scaffoldBackgroundColor: colorScheme.surface,
       useMaterial3: true,
       dialogTheme: DialogThemeData(
+        backgroundColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+          ),
         ),
-        elevation: 6,
+        elevation: 8,
       ),
       cardTheme: CardThemeData(
-        elevation: 2,
+        color: isDark ? AppColors.darkCard : AppColors.lightCard,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.sm),
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          side: BorderSide(color: colorScheme.outlineVariant),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          textStyle: const TextStyle(
+            fontFamily: AppTypography.fontFamily,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          elevation: 2,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.sm),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.sm),
         ),
       ),
     );
@@ -48,23 +91,14 @@ abstract final class AppTheme {
     );
   }
 
-  /// iOS uses flat surfaces with frosted glass overlays in view code.
+  /// iOS keeps crisp hairline borders with clean minimal elevation.
   static ThemeData applyPlatformDecor(ThemeData theme, {required bool isIOS}) {
     return theme.copyWith(
       dialogTheme: theme.dialogTheme.copyWith(
-        elevation: isIOS ? 0 : theme.dialogTheme.elevation,
+        elevation: isIOS ? 2 : theme.dialogTheme.elevation,
       ),
       cardTheme: theme.cardTheme.copyWith(
-        elevation: isIOS ? 0 : theme.cardTheme.elevation,
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          elevation: isIOS ? 0 : 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.sm),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        ),
+        elevation: 0,
       ),
     );
   }

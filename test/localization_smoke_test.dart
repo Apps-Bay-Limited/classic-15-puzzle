@@ -102,6 +102,26 @@ void main() {
         expect(l10n.victoryTitle, isNotEmpty);
         expect(l10n.victoryDescription('4'), contains('4'));
         expect(l10n.advertisementLabel, isNotEmpty);
+        expect(l10n.hapticFeedbackLabel, isNotEmpty);
+        expect(l10n.hapticFeedbackSubtitle, isNotEmpty);
+        expect(l10n.visualEffectsLabel, isNotEmpty);
+        expect(l10n.visualEffectsSubtitle, isNotEmpty);
+        expect(l10n.gameplaySectionHeader, isNotEmpty);
+        expect(l10n.accountSectionHeader, isNotEmpty);
+        expect(l10n.progressLockedLabel(7, 15), contains('7'));
+        expect(l10n.playAgainButton, isNotEmpty);
+        expect(l10n.newRecordBadge, isNotEmpty);
+        expect(l10n.speedTpsLabel, isNotEmpty);
+        expect(l10n.tpsValue('2.4'), contains('2.4'));
+        expect(l10n.gamesSolvedLabel, isNotEmpty);
+        expect(l10n.avgTimeLabel, isNotEmpty);
+        expect(l10n.dailyBadgeLabel, isNotEmpty);
+        expect(l10n.peekPhotoTooltip, isNotEmpty);
+        expect(l10n.showNumbersTooltip, isNotEmpty);
+        expect(l10n.switchGridSizeTitle, isNotEmpty);
+        expect(l10n.gridDifficulty3, isNotEmpty);
+        expect(l10n.gridDifficulty4, isNotEmpty);
+        expect(l10n.gridDifficulty5, isNotEmpty);
       },
     );
   }

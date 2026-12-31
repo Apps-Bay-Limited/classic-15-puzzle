@@ -97,5 +97,26 @@
   "rankingsButton": "排行榜",
   "victoryTitle": "太棒了！",
   "victoryDescription": "你以破紀錄的速度完成了{size}x{size}拼圖。",
-  "advertisementLabel": "廣告"
+  "advertisementLabel": "廣告",
+
+  "hapticFeedbackLabel": "觸覺回饋",
+  "hapticFeedbackSubtitle": "滑動與方塊歸位時的細膩震動",
+  "visualEffectsLabel": "視覺特效",
+  "visualEffectsSubtitle": "歸位閃光、棋盤微震與勝利彩帶",
+  "gameplaySectionHeader": "玩法與手感",
+  "accountSectionHeader": "商店與隱私",
+  "progressLockedLabel": "已歸位 {matched}/{total}",
+  "playAgainButton": "再來一局",
+  "newRecordBadge": "新紀錄",
+  "speedTpsLabel": "手速",
+  "tpsValue": "{rate}/秒",
+  "gamesSolvedLabel": "已完成",
+  "avgTimeLabel": "平均用時",
+  "dailyBadgeLabel": "每日",
+  "peekPhotoTooltip": "長按預覽原圖",
+  "showNumbersTooltip": "切換數字角標",
+  "switchGridSizeTitle": "棋盤尺寸",
+  "gridDifficulty3": "輕量 · 8 格",
+  "gridDifficulty4": "經典 · 15 格",
+  "gridDifficulty5": "大師 · 24 格"
 }

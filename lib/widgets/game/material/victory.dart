@@ -1,24 +1,34 @@
 import 'package:classic_15_puzzle/data/result.dart';
 import 'package:classic_15_puzzle/l10n/generated/app_localizations.dart';
 import 'package:classic_15_puzzle/play_games.dart';
+import 'package:classic_15_puzzle/theme/app_colors.dart';
 import 'package:classic_15_puzzle/theme/app_motion.dart';
 import 'package:classic_15_puzzle/theme/app_radii.dart';
 import 'package:classic_15_puzzle/theme/app_spacing.dart';
 import 'package:classic_15_puzzle/theme/app_typography.dart';
 import 'package:classic_15_puzzle/widgets/game/format.dart';
 import 'package:classic_15_puzzle/widgets/shared/result_stat_item.dart';
+import 'package:classic_15_puzzle/widgets/util/daily_challenge_container.dart';
+import 'package:classic_15_puzzle/widgets/util/haptics_manager.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 class GameVictoryDialog extends StatefulWidget {
   final Result result;
   final String Function(int) timeFormatter;
+  final bool isNewBestTime;
+  final bool isNewBestMoves;
+  final bool wasDailyChallenge;
+  final VoidCallback? onPlayAgain;
 
   const GameVictoryDialog({
     super.key,
     required this.result,
     this.timeFormatter = formatElapsedTime,
+    this.isNewBestTime = false,
+    this.isNewBestMoves = false,
+    this.wasDailyChallenge = false,
+    this.onPlayAgain,
   });
 
   @override
@@ -35,30 +45,26 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
   @override
   void initState() {
     super.initState();
-    HapticFeedback.vibrate();
-
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 680),
     );
-    // Icon bounces in first, stats fade/slide in as it settles.
     _iconScale = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.0, 0.65, curve: Curves.elasticOut),
+      curve: const Interval(0.0, 0.62, curve: Curves.elasticOut),
     );
     _statsIn = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.35, 1.0, curve: Curves.easeOut),
+      curve: const Interval(0.32, 1.0, curve: Curves.easeOutCubic),
     );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // MediaQuery (via AppMotion) can only be read once dependencies are
-    // available, not in initState.
     if (_hasStartedEntranceAnimation) return;
     _hasStartedEntranceAnimation = true;
+    HapticsManager.victory(context);
     if (AppMotion.disableAnimations(context)) {
       _controller.value = 1;
     } else {
@@ -72,103 +78,261 @@ class _GameVictoryDialogState extends State<GameVictoryDialog>
     super.dispose();
   }
 
+  String _formatTps(AppLocalizations l10n) {
+    if (widget.result.time <= 0) return l10n.noDataPlaceholder;
+    final seconds = widget.result.time / 1000.0;
+    final tps = widget.result.steps / seconds;
+    return l10n.tpsValue(tps.toStringAsFixed(1));
+  }
+
   @override
   Widget build(BuildContext context) {
     final timeFormatted = widget.timeFormatter(widget.result.time);
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context)!;
+    final daily = DailyChallengeContainer.of(context);
+    final isNewRecord = widget.isNewBestTime || widget.isNewBestMoves;
 
-    final actions = <Widget>[
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(l10n.close),
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+        ),
       ),
-      FilledButton.icon(
-        icon: const Icon(Icons.share_rounded, size: 18),
-        label: Text(l10n.shareButton),
-        onPressed: () {
-          SharePlus.instance.share(
-            ShareParams(
-              text: l10n.shareText(
-                '${widget.result.size}',
-                timeFormatted,
-                '${widget.result.steps}',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.md,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ScaleTransition(
+              scale: _iconScale,
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColors.accentGold.withValues(
+                          alpha: isDark ? 0.28 : 0.20),
+                      colorScheme.primary.withValues(
+                          alpha: isDark ? 0.24 : 0.14),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: AppColors.accentGold.withValues(alpha: 0.45),
+                    width: 1.5,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.emoji_events_rounded,
+                  size: 38,
+                  color: AppColors.accentGold,
+                ),
               ),
             ),
-          );
-        },
-      ),
-    ];
-
-    if (PlayGamesContainer.of(context)?.isSupported == true) {
-      actions.insert(
-        0,
-        TextButton.icon(
-          icon: const Icon(Icons.leaderboard_rounded, size: 18),
-          label: Text(l10n.rankingsButton),
-          onPressed: () {
-            final playGames = PlayGamesContainer.of(context);
-            playGames?.showLeaderboard(
-              key: PlayGames.getLeaderboardOfSize(widget.result.size),
-            );
-          },
-        ),
-      );
-    }
-
-    return AlertDialog(
-      icon: ScaleTransition(
-        scale: _iconScale,
-        child: Icon(Icons.stars_rounded, size: 48, color: colorScheme.primary),
-      ),
-      title: Text(
-        l10n.victoryTitle,
-        textAlign: TextAlign.center,
-        style: AppTypography.dialogTitle(context),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            l10n.victoryDescription('${widget.result.size}'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          FadeTransition(
-            opacity: _statsIn,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.15),
-                end: Offset.zero,
-              ).animate(_statsIn),
-              child: Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(AppRadii.sm),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: <Widget>[
-                    ResultStatItem(label: l10n.timeLabel, value: timeFormatted),
-                    ResultStatItem(
-                      label: l10n.movesLabel,
-                      value: '${widget.result.steps}',
+            const SizedBox(height: AppSpacing.md),
+            if (isNewRecord || widget.wasDailyChallenge) ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (isNewRecord)
+                    _VictoryBadge(
+                      icon: Icons.auto_awesome_rounded,
+                      label: l10n.newRecordBadge,
+                      color: AppColors.accentGold,
                     ),
-                  ],
+                  if (widget.wasDailyChallenge)
+                    _VictoryBadge(
+                      icon: Icons.local_fire_department_rounded,
+                      label: daily != null && daily.streak > 0
+                          ? l10n.dailyStreakLabel(
+                              daily.streak,
+                              daily.bestStreak,
+                            )
+                          : l10n.dailyChallengeDoneToday,
+                      color: colorScheme.primary,
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            Text(
+              l10n.victoryTitle,
+              textAlign: TextAlign.center,
+              style: AppTypography.dialogTitle(context).copyWith(fontSize: 24),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.victoryDescription('${widget.result.size}'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            FadeTransition(
+              opacity: _statsIn,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.14),
+                  end: Offset.zero,
+                ).animate(_statsIn),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.md,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ResultStatItem(
+                          label: l10n.timeLabel,
+                          value: timeFormatted,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 34,
+                        color: colorScheme.outlineVariant,
+                      ),
+                      Expanded(
+                        child: ResultStatItem(
+                          label: l10n.movesLabel,
+                          value: '${widget.result.steps}',
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 34,
+                        color: colorScheme.outlineVariant,
+                      ),
+                      Expanded(
+                        child: ResultStatItem(
+                          label: l10n.speedTpsLabel,
+                          value: _formatTps(l10n),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (widget.onPlayAgain != null) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.replay_rounded, size: 20),
+                  label: Text(l10n.playAgainButton),
+                  onPressed: () {
+                    HapticsManager.medium(context);
+                    Navigator.of(context).pop();
+                    widget.onPlayAgain!.call();
+                  },
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (PlayGamesContainer.of(context)?.isSupported == true)
+                  TextButton.icon(
+                    icon: const Icon(Icons.leaderboard_rounded, size: 18),
+                    label: Text(l10n.rankingsButton),
+                    onPressed: () {
+                      final playGames = PlayGamesContainer.of(context);
+                      playGames?.showLeaderboard(
+                        key: PlayGames.getLeaderboardOfSize(widget.result.size),
+                      );
+                    },
+                  ),
+                TextButton.icon(
+                  icon: const Icon(Icons.share_rounded, size: 18),
+                  label: Text(l10n.shareButton),
+                  onPressed: () {
+                    SharePlus.instance.share(
+                      ShareParams(
+                        text: l10n.shareText(
+                          '${widget.result.size}',
+                          timeFormatted,
+                          '${widget.result.steps}',
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.close),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VictoryBadge extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _VictoryBadge({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+              color: color,
             ),
           ),
         ],
-      ),
-      actions: actions,
-      actionsPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.lg,
       ),
     );
   }
